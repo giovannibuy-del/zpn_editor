@@ -17,10 +17,27 @@ Einstellungen und Zeichnung liegen hier:
 - macOS: `~/Library/Application Support/Cutter-Steuerung PN/daten.json`
 - Windows: `%LOCALAPPDATA%\Cutter-Steuerung PN\daten.json`
 
+## Zeichnen im Editor
+
+Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick fragt nach genauen Massen (Linie, Rechteck, Ellipse, Vieleck, Stern, Sonderformen).
+
+| Taste | Wirkung |
+|---|---|
+| V, L, P, B, F | Auswählen, Linie, Polylinie/Kurve, Bogen, Freihand |
+| R, E, N, S, X | Rechteck, Kreis/Ellipse, Vieleck, Stern, Sonderformen |
+| Umschalt beim Zeichnen | gleich breit und hoch, Linien in 45°-Schritten |
+| Alt beim Zeichnen | aus der Mitte |
+| ⌘/Strg beim Zeichnen | Fangen kurz ausschalten |
+| ⌘G / ⇧⌘G (Strg) | Gruppieren / Gruppe auflösen |
+| ⌘D (Strg) | Duplizieren |
+| Doppelklick oder Alt-Klick | einzelnen Pfad einer Gruppe wählen |
+
+Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt kehrt das um), der runde Griff dreht (Umschalt: 15°-Schritte). Genaue Werte stehen rechts unter der Auswahl.
+
 ## Aufbau
 | Ordner | Inhalt |
 |---|---|
-| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Bedienung (`app.js`) |
+| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Bedienung (`app.js`) |
 | `mac/` | Mac-App (Swift, AppKit, WebKit) |
 | `windows/` | Windows-App (C#, .NET 10, WinForms, WebView2) |
 | `tests/` | Nachgebildete Maschine und Übertragungstests |
