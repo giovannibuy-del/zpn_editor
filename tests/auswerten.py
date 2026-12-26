@@ -12,7 +12,10 @@ for n, e in ende.items():
     if n == 'blockiert' and ok: ok = r['knopf'] and r['abbruchMs'] < 3000
     print(n, 'ok' if ok else 'FEHLER ' + t[-400:]); gut = gut and ok
     if n == 'auftrag': print('\n'.join(re.findall(r'(?:KLICK|KNOPF).*', t)))
-for n in ('bedienung', 'zeichnen'):
+L = open(D + 'online.log').read().split('\n')
+fehlt = [x for x in ('PR1000,0', 'RS5000,3000,1', 'RC1', 'RS', 'SP3', 'ZP800,150', 'ZT1', 'ZT0', 'PB2,1', 'PS1,0', 'SV40000', 'XX95', 'BP', 'PD', 'NR', 'SU4', 'FL25000', 'FF') if x not in L]
+if fehlt: print('online FEHLER nicht gesendet', fehlt); gut = False
+for n in ('bedienung', 'zeichnen', 'online'):
     t = open(D + n + '.out').read(); m = re.search(r'ERGEBNIS (.*)', t); f = json.loads(m[1])['fehler'] if m else [t[-600:]]
     print(n, 'ok' if not f else 'FEHLER ' + str(f)); gut = gut and not f
 sys.exit(0 if gut else 1)

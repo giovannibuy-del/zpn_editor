@@ -34,10 +34,30 @@ Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick 
 
 Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt kehrt das um), der runde Griff dreht (Umschalt: 15°-Schritte). Genaue Werte stehen rechts unter der Auswahl.
 
+## Reiter Online
+
+Hier wird der Auftrag geprüft, gesendet und verfolgt (Fortschritt, Ebene, Laufzeit, Restzeit) und die Maschine von Hand bedient.
+
+1. Verbinden und an der Maschine auf ONLINE schalten. Die App erkennt den Wechsel selbst.
+2. «Freigeben» ankreuzen. Die Freigabe fällt weg, sobald die Maschine offline geht oder nicht mehr antwortet.
+3. Fahren mit den Knöpfen oder den Pfeiltasten (Umschalt: 10-fache Schrittweite), Esc hält eine Fahrt an.
+
+| Taste an der Maschine | In der App (HP-GL) |
+|---|---|
+| Fahrtasten | Schritte 0.1 bis 100 mm, gedrückt halten fährt weiter (`PR`) |
+| PEN, SHIFT + PEN | PEN auf/ab (`PU`, `PD`), Z hochfahren (`XX95`) |
+| REF | Punkt 1 und 2 setzen, anfahren, wechseln, löschen (`RS`, `RC`) |
+| VAC | Pumpe, Ventil, Breite (`PB2`, `PS1`, `SV`) |
+| Menü | Werkzeug (`SP`), Z-Positionen (`ZP`), Fräser (`ZT`), Testschnitt, Parken (`PK`), Benutzer (`SJ`, `SU`), Vorschub (`FL`, `FF`), offline (`NR`) |
+
+Nur an der Maschine: Not-Aus, ONLINE einschalten, Z-Init (1184, 11851), Speicher löschen (331), Meldungen bestätigen, F1 bis F4 und das übrige Menü.
+
+Eine Fahrt wird in Stücken von rund einer Sekunde gesendet. «Fahrt stoppen» wirkt nach dem laufenden Stück und ersetzt den Not-Aus nicht.
+
 ## Aufbau
 | Ordner | Inhalt |
 |---|---|
-| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Bedienung (`app.js`) |
+| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Reiter Online (`online.js`), Bedienung (`app.js`) |
 | `mac/` | Mac-App (Swift, AppKit, WebKit) |
 | `windows/` | Windows-App (C#, .NET 10, WinForms, WebView2) |
 | `tests/` | Nachgebildete Maschine und Übertragungstests |

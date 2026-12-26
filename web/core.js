@@ -255,13 +255,13 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
     if(router&&tool.mod!=='router')blocks.push({type:'setup',cmd:'PU;ZT0;'});router=tool.mod==='router';
     blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot,sh),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;for(const q of m.paths)run.push({id:p.id,closed:p.closed,pts:q,bb:bbox(q)})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
     used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:''});
-    for(const w of order(run,pos,M.innerFirst)){let c='',end=null;
+    for(const w of order(run,pos,M.innerFirst)){let c='',end=null;const t0=time;
       ds.forEach((d,k)=>{let q=w.pts.slice();if(w.p.closed){q.push(q[0]);let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=w.pts.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else if(k%2)q.reverse();
         if(ds.length>1&&z)c+=`ZP${hu(pr.up+sh)},${hu(d-sh)};`;
         const f=v=>hu(v[0])+','+hu(v[1]);c+=`PU${f(q[0])};`;let last=f(q[0]),b=[];for(const v of q.slice(1)){const s=f(v);if(s!==last){b.push(s);last=s}}
         for(let i=0;i<b.length;i+=16)c+=`PD${b.slice(i,i+16).join(',')};`;c+='PU;';
         let l=0;for(let i=1;i<q.length;i++)l+=dist(q[i-1],q[i]);const a=dist(pos,q[0]);len+=l;air+=a;lifts++;time+=l/pr.speed+a/pr.speedUp+.25+(z?Math.abs(pr.up+d)/pr.zLift+Math.abs(pr.up+d)/pr.zLower:0);pos=q[q.length-1]});
-      blocks.push({type:'path',cmd:c,id:w.p.id,layer:L.id});all.push(w.p)}}
+      blocks.push({type:'path',cmd:c,id:w.p.id,layer:L.id,t:time-t0});all.push(w.p)}}
   let e='PU;';if(router)e+='ZT0;';if(M.vacOff)e+='PS1,0;PB2,0;';if(M.park)e+=`PU${hu(M.parkX)},${hu(M.parkY)};`;
   blocks.push({type:'end',cmd:e});
   if(!all.length)err('Es gibt keine Pfade, die bearbeitet werden können.');

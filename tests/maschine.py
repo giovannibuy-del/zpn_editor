@@ -6,6 +6,8 @@ import os, pty, re, sys, time, tty, select
 prot = open(sys.argv[1], 'w'); trennen = int(sys.argv[2]) if len(sys.argv) > 2 else 0; halt = len(sys.argv) > 3
 m, s = pty.openpty(); tty.setraw(s); print(os.ttyname(s), flush=True); os.close(s)
 buf, n = '', 0
+pos, ref, akt, unten, rel, slot, aus = [0, 0], {1: [0, 0], 2: [0, 0]}, 1, 0, False, 1, 0
+zp = {}
 def sag(t): os.write(m, (t + '\r').encode())
 ende = time.time() + 90
 while time.time() < ende:
@@ -17,12 +19,31 @@ while time.time() < ende:
     while ';' in buf:
         c, buf = buf.split(';', 1); c = c.strip(); prot.write(c.replace('\x1b', 'ESC') + '\n'); prot.flush()
         k = c.replace('\x1b.[', '')
-        if k.startswith('XX16'): sag('ST+1;')
+        if k.startswith('XX16'): sag('ST+2;' if time.time() < aus else 'ST+1;')
+        elif k == 'NR': aus = time.time() + 3
+        elif k == 'OA': sag('%+d ,%+d ,%d' % (*pos, unten))
+        elif k == 'OP7': sag('%+d' % (slot - 1))
+        elif k == 'OP12': sag('%+d, %+d' % tuple(zp.get(slot, [500, 0])))
+        elif k[:2] in ('PU', 'PD', 'PA', 'PR'):
+            if k[:2] == 'PA': rel = False
+            if k[:2] == 'PR': rel = True
+            if k[:2] == 'PU': unten = 0
+            if k[:2] == 'PD': unten = 1
+            z = [int(v) for v in k[2:].split(',') if v]
+            for i in range(0, len(z), 2):
+                pos = [(pos if rel else ref[akt])[j] + z[i + j] for j in (0, 1)]
+            if rel and z: time.sleep(.05)
+        elif k[:2] == 'SP': slot = int(k[2:])
+        elif k[:2] == 'ZP': zp[slot] = [int(v) for v in k[2:].split(',')]
+        elif k == 'RS': ref = {1: [0, 0], 2: [0, 0]}
+        elif k[:2] == 'RS':
+            z = [int(v) for v in k[2:].split(',')]; akt = z[2] if len(z) > 2 and z[2] else akt; ref[akt] = z[:2]
+        elif k[:2] == 'RC': akt = int(k[2:] or 3 - akt)
         elif k == 'OI': sag('PN M-1200')
         elif k == 'OP35': sag('411,411')
         elif k == 'OP6': sag('PN ,+0 ,+0')
         elif k == 'OH': sag('+0 ,+0 ,+120000 ,+130000')
-        elif k == 'OR': sag('+0 ,+0')
+        elif k == 'OR': sag('%+d ,%+d' % tuple(ref[akt]))
         elif k.startswith('JB'):
             n += 1; time.sleep(.03)
             if trennen and n >= trennen:
