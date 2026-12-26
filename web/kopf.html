@@ -71,7 +71,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}dt{color:va
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><strong>Cutter-Steuerung PN</strong>
-<nav role="tablist"><button role="tab" data-tab="ma">Maschineneinstellungen</button><button role="tab" data-tab="we">Werkzeugeinstellungen</button><button role="tab" data-tab="ed">Editor</button><button role="tab" data-tab="on">Online</button></nav>
+<nav role="tablist"><button role="tab" data-tab="ed">Editor</button><button role="tab" data-tab="on">Online</button><button role="tab" data-tab="ma">Maschineneinstellungen</button><button role="tab" data-tab="we">Werkzeugeinstellungen</button></nav>
 <div id="conn"></div></header>
 <main id="ma" hidden></main><main id="we" hidden></main><main id="on" hidden></main>
 <main id="ed" hidden><div id="stage"><div id="cvw"><canvas id="cv" tabindex="0" aria-label="Zeichenfläche"></canvas><div id="empty" class="gl"><h2>Noch keine Zeichnung geladen</h2><p>DXF, SVG oder HP-GL/PLT hier ablegen oder öffnen. Oder links ein Werkzeug wählen und selbst zeichnen.</p><div class="row" style="justify-content:center"><button class="go" data-a="import">Datei öffnen</button><button data-a="demo">Beispiel laden</button></div></div><div id="coord"></div></div><div id="bar"></div><div id="tools" class="cap" role="toolbar" aria-label="Zeichenwerkzeuge"></div><div id="topt" class="gl" hidden></div></div>
