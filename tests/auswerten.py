@@ -12,4 +12,6 @@ for n, e in ende.items():
     if n == 'blockiert' and ok: ok = r['knopf'] and r['abbruchMs'] < 3000
     print(n, 'ok' if ok else 'FEHLER ' + t[-400:]); gut = gut and ok
     if n == 'auftrag': print('\n'.join(re.findall(r'(?:KLICK|KNOPF).*', t)))
+t = open(D + 'bedienung.out').read(); m = re.search(r'ERGEBNIS (.*)', t); f = json.loads(m[1])['fehler'] if m else [t[-600:]]
+print('bedienung', 'ok' if not f else 'FEHLER ' + str(f)); gut = gut and not f
 sys.exit(0 if gut else 1)

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Baut eine Testvariante der Mac-App und lässt sie gegen vier nachgebildete Maschinen laufen (rund 1 Minute).
+# Baut eine Testvariante der Mac-App und lässt sie gegen nachgebildete Maschinen laufen (rund 1 Minute).
 cd "$(dirname "$0")/.."; D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 ZIEL=$D FLAGS="-D TEST" sh mac/bauen.sh | grep -E "error|Fertig" || exit 1
 lauf(){ n=$1; shift; python3 tests/maschine.py $D/$n.log "$@" > $D/$n.port & M=$!; for i in {1..20}; do [ -s $D/$n.port ] && break; sleep .2; done
  mkdir $D/daten-$n; CUTTER_DATEN=$D/daten-$n CUTTER_SKRIPT=tests/$n.js CUTTER_BILD=${BILDER:-$D}/$n.png CUTTER_PORT=$(cat $D/$n.port) "$D/Cutter-Steuerung PN.app/Contents/MacOS/Cutter-Steuerung" > $D/$n.out 2>&1 & P=$!
  (sleep 60; kill $P 2>/dev/null) & K=$!; wait $P; pkill -P $K 2>/dev/null; kill $K $M 2>/dev/null; }
-lauf auftrag & A=$!; lauf stopp & B=$!; CUTTER_DUNKEL=1 lauf kabel-ab 5 & C=$!; lauf blockiert 5 halt & E=$!; wait $A $B $C $E 2>/dev/null
+lauf bedienung & G=$!; lauf auftrag & A=$!; lauf stopp & B=$!; CUTTER_DUNKEL=1 lauf kabel-ab 5 & C=$!; lauf blockiert 5 halt & E=$!; wait $G $A $B $C $E 2>/dev/null
 python3 tests/auswerten.py $D
