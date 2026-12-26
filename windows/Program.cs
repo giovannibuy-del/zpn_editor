@@ -24,7 +24,8 @@ sealed class Fenster : Form
     readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x0d, 0x2a, 0x33) };
     readonly string ordner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Titel);
     string Datei => Path.Combine(ordner, "daten.json");
-    Seriell? seriell;
+    ILeitung? seriell;
+    int anlauf;
     bool auftrag, darfZu;
     string? skript;
 
@@ -111,18 +112,27 @@ sealed class Fenster : Form
             {
                 case "ports": ergebnis = Seriell.Anschluesse(); break;
                 case "open":
-                    seriell?.Dispose(); seriell = null;
+                    seriell?.Dispose(); seriell = null; anlauf++;
                     string port = S("port"), par = S("parity"), flow = S("flow"); int baud = I("baud"), bits = I("bits"), stopp = I("stop");
                     var s = await Task.Run(() => new Seriell(port, baud, bits, par, stopp, flow));
-                    s.Empfangen += d => Spaeter(() => { if (seriell == s) Ereignis("data", Convert.ToBase64String(d)); });
-                    s.Verloren += () => Spaeter(() => { if (seriell == s) { seriell = null; Ereignis("lost", true); } });
-                    seriell = s; s.Starten();
+                    Uebernehmen(s);
                     break;
+                case "opennet":
+                    {
+                        seriell?.Dispose(); seriell = null;
+                        int nr = ++anlauf;
+                        var netz = await Netz.Verbinden(S("host"), I("tcp"), I("baud"), $"{I("bits")}{S("parity")}{I("stop")}", S("flow"));
+                        if (nr != anlauf) { netz.Dispose(); throw new IOException("Verbindung unterbrochen"); }
+                        Uebernehmen(netz);
+                        break;
+                    }
+                case "signal": (seriell as Seriell)?.Leitungen(a.GetProperty("dtr").GetBoolean(), a.GetProperty("rts").GetBoolean()); break;
+                case "baud": if (seriell is Seriell b) await b.Baudrate(I("baud")); break;
                 case "write":
                     if (seriell is not { } z) throw new IOException("Keine Verbindung");
                     await z.Schreiben(Convert.FromBase64String(S("data")));
                     break;
-                case "close": seriell?.Dispose(); seriell = null; break;
+                case "close": seriell?.Dispose(); seriell = null; anlauf++; break;
                 case "store": Sichern(Datei, S("text")); break;
                 case "save":
                     using (var d = new SaveFileDialog { FileName = S("name"), Filter = "Projekt (*.json)|*.json|Alle Dateien|*.*" })
@@ -136,6 +146,13 @@ sealed class Fenster : Form
             Antwort(id, true, ergebnis);
         }
         catch (Exception e) { Antwort(id, false, e.Message); }
+    }
+
+    void Uebernehmen(ILeitung s)
+    {
+        s.Empfangen += d => Spaeter(() => { if (seriell == s) Ereignis("data", Convert.ToBase64String(d)); });
+        s.Verloren += () => Spaeter(() => { if (seriell == s) { seriell = null; Ereignis("lost", true); } });
+        seriell = s; s.Starten();
     }
 
     static void Sichern(string ziel, string text)

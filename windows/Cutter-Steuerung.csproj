@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Cutter-Steuerung PN</AssemblyName>
     <RootNamespace>CutterSteuerung</RootNamespace>
-    <Version>1.4.1</Version>
+    <Version>1.5.0</Version>
     <ApplicationIcon>symbol.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SelfContained>true</SelfContained>

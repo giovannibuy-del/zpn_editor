@@ -4,7 +4,7 @@ import WebKit
 let appName = "Cutter-Steuerung PN"
 
 final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate {
-    var fenster: NSWindow!, web: WKWebView!, seriell: Seriell?
+    var fenster: NSWindow!, web: WKWebView!, seriell: Seriell?, anlauf = 0
     var aktivitaet: NSObjectProtocol?, klick: NSEvent?
     lazy var ordner: URL = {
         #if TEST
@@ -69,17 +69,31 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         switch cmd {
         case "ports": ok(Seriell.anschluesse())
         case "open":
-            seriell?.beenden(); seriell = nil
+            seriell?.beenden(); seriell = nil; anlauf += 1
             do {
                 let s = try Seriell(port: a["port"] as? String ?? "", baud: a["baud"] as? Int ?? 19200, bits: a["bits"] as? Int ?? 8, paritaet: a["parity"] as? String ?? "N", stopp: a["stop"] as? Int ?? 1, handshake: a["flow"] as? String ?? "hardware")
-                s.empfangen = { [weak self] d in DispatchQueue.main.async { self?.ereignis("data", d.base64EncodedString()) } }
-                s.verloren = { [weak self, weak s] in DispatchQueue.main.async { if let self, self.seriell === s { self.seriell = nil; self.ereignis("lost", true) } } }
-                seriell = s; ok()
+                uebernehmen(s); ok()
             } catch { fehler(error.localizedDescription) }
+        case "opennet":
+            seriell?.beenden(); seriell = nil; anlauf += 1
+            let nr = anlauf, host = a["host"] as? String ?? "", tcp = a["tcp"] as? Int ?? 2323, baud = a["baud"] as? Int ?? 19200, flow = a["flow"] as? String ?? "hardware"
+            let format = "\(a["bits"] as? Int ?? 8)\(a["parity"] as? String ?? "N")\(a["stop"] as? Int ?? 1)"
+            DispatchQueue.global(qos: .userInitiated).async {
+                let r = Result { try Seriell(host: host, tcp: tcp, baud: baud, format: format, handshake: flow) }
+                DispatchQueue.main.async { [self] in
+                    switch r {
+                    case .success(let s): if nr == anlauf { uebernehmen(s); ok() } else { s.beenden(); fehler("Verbindung unterbrochen") }
+                    case .failure(let e): fehler(e.localizedDescription)
+                    }
+                }
+            }
+        case "signal": seriell?.leitungen(dtr: a["dtr"] as? Bool ?? false, rts: a["rts"] as? Bool ?? false); ok()
+        case "baud":
+            do { try seriell?.baudrate(a["baud"] as? Int ?? 115200); ok() } catch { fehler(error.localizedDescription) }
         case "write":
             guard let s = seriell, let b = Data(base64Encoded: a["data"] as? String ?? ""), !b.isEmpty else { fehler("Keine Verbindung"); return }
             s.schreiben(b) { e in DispatchQueue.main.async { if let e { fehler(e.localizedDescription) } else { ok() } } }
-        case "close": seriell?.beenden(); seriell = nil; ok()
+        case "close": seriell?.beenden(); seriell = nil; anlauf += 1; ok()
         case "store":
             do { try Data((a["text"] as? String ?? "").utf8).write(to: datei, options: .atomic); ok() } catch { fehler(error.localizedDescription) }
         case "save":
@@ -93,6 +107,11 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         case "zoom": fenster.performZoom(nil); ok()
         default: fehler("Unbekannter Befehl \(cmd)")
         }
+    }
+    func uebernehmen(_ s: Seriell) {
+        s.empfangen = { [weak self, weak s] d in DispatchQueue.main.async { if let self, self.seriell === s { self.ereignis("data", d.base64EncodedString()) } } }
+        s.verloren = { [weak self, weak s] in DispatchQueue.main.async { if let self, self.seriell === s { self.seriell = nil; self.ereignis("lost", true) } } }
+        seriell = s
     }
     func antwort(_ id: Int, _ gut: Bool, _ v: Any) { web.evaluateJavaScript("__host.reply(\(id),\(gut),\(js(v)))", completionHandler: nil) }
     func ereignis(_ t: String, _ v: Any) { web.evaluateJavaScript("__host.event(\(js(t)),\(js(v)))", completionHandler: nil) }
@@ -152,6 +171,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
     func testStarten() {
         let u = ProcessInfo.processInfo.environment
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [self] in
+            if web.isLoading { return testStarten() }
             if u["CUTTER_DUNKEL"] != nil { NSApp.appearance = NSAppearance(named: .darkAqua) }
             let rahmen = fenster.contentView!.superview!
             for x in [30.0, 300, 680, 1270] { print("KLICK", x, type(of: rahmen.hitTest(NSPoint(x: x, y: rahmen.frame.height - 32)) ?? rahmen)) }

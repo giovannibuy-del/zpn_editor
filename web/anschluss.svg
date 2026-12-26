@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 940" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Anschlussbild: RS232-Buchse der Maschine über Pegelwandler MAX3232 an den ESP32">
+<rect x="0" y="0" width="1200" height="940" rx="24" fill="#fbfdfd" stroke="none" stroke-width="1"/>
+<text x="40" y="52" font-size="27" fill="#12292e" font-weight="700" text-anchor="start">ESP32-Bridge an die RS232-Buchse der Zünd PN anschliessen</text>
+<text x="40" y="82" font-size="16" fill="#54696e" font-weight="400" text-anchor="start">Hardware-Handshake (RTS/CTS), Belegung der Buchse nach Service-Handbuch, Seite 47</text>
+<rect x="40" y="112" width="270" height="440" rx="16" fill="#17343b" stroke="none" stroke-width="1"/>
+<text x="175" y="146" font-size="21" fill="#fff" font-weight="700" text-anchor="middle">ESP32 DevKit</text>
+<text x="175" y="169" font-size="14" fill="#a9c4c9" font-weight="400" text-anchor="middle">WROOM-32, Strom über USB</text>
+<rect x="470" y="112" width="270" height="440" rx="16" fill="#1d4f8c" stroke="none" stroke-width="1"/>
+<text x="605" y="146" font-size="21" fill="#fff" font-weight="700" text-anchor="middle">Pegelwandler MAX3232</text>
+<text x="605" y="169" font-size="14" fill="#bcd4f0" font-weight="400" text-anchor="middle">Modul mit 4 Kanälen, an 3.3 V</text>
+<rect x="900" y="112" width="260" height="440" rx="16" fill="#e7eeef" stroke="#8fa5aa" stroke-width="2"/>
+<text x="1030" y="146" font-size="21" fill="#12292e" font-weight="700" text-anchor="middle">Stecker DB25 (male)</text>
+<text x="1030" y="169" font-size="14" fill="#54696e" font-weight="400" text-anchor="middle">in die RS232-Buchse der E-Box</text>
+<path d="M310 215H470" stroke="#d5281f" stroke-width="5"/>
+<circle cx="310" cy="215" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="215" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="221" font-size="18" fill="#fff" font-weight="700" text-anchor="end">3V3</text>
+<text x="488" y="221" font-size="17" fill="#fff" font-weight="700" text-anchor="start">VCC</text>
+<text x="488" y="238" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 16</text>
+<path d="M310 272H470" stroke="#e07b00" stroke-width="5"/>
+<path d="M740 272H900" stroke="#e07b00" stroke-width="5"/>
+<path d="M381 263L399 272L381 281Z" fill="#e07b00"/>
+<path d="M811 263L829 272L811 281Z" fill="#e07b00"/>
+<circle cx="310" cy="272" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="272" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="740" cy="272" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="900" cy="272" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="278" font-size="18" fill="#fff" font-weight="700" text-anchor="end">GPIO 25</text>
+<text x="62" y="278" font-size="15" fill="#a9c4c9" font-weight="400" text-anchor="start">TX</text>
+<text x="488" y="278" font-size="17" fill="#fff" font-weight="700" text-anchor="start">T1IN</text>
+<text x="488" y="295" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 11</text>
+<text x="722" y="278" font-size="17" fill="#fff" font-weight="700" text-anchor="end">T1OUT</text>
+<text x="722" y="295" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="end">Chip-Pin 14</text>
+<text x="918" y="278" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pin 3</text>
+<text x="1142" y="278" font-size="15" fill="#54696e" font-weight="400" text-anchor="end">RxD</text>
+<path d="M310 329H470" stroke="#1b8a4b" stroke-width="5"/>
+<path d="M740 329H900" stroke="#1b8a4b" stroke-width="5"/>
+<path d="M399 320L381 329L399 338Z" fill="#1b8a4b"/>
+<path d="M829 320L811 329L829 338Z" fill="#1b8a4b"/>
+<circle cx="310" cy="329" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="329" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="740" cy="329" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="900" cy="329" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="335" font-size="18" fill="#fff" font-weight="700" text-anchor="end">GPIO 26</text>
+<text x="62" y="335" font-size="15" fill="#a9c4c9" font-weight="400" text-anchor="start">RX</text>
+<text x="488" y="335" font-size="17" fill="#fff" font-weight="700" text-anchor="start">R1OUT</text>
+<text x="488" y="352" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 12</text>
+<text x="722" y="335" font-size="17" fill="#fff" font-weight="700" text-anchor="end">R1IN</text>
+<text x="722" y="352" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="end">Chip-Pin 13</text>
+<text x="918" y="335" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pin 2</text>
+<text x="1142" y="335" font-size="15" fill="#54696e" font-weight="400" text-anchor="end">TxD</text>
+<path d="M310 386H470" stroke="#7a3fc4" stroke-width="5"/>
+<path d="M740 386H900" stroke="#7a3fc4" stroke-width="5"/>
+<path d="M381 377L399 386L381 395Z" fill="#7a3fc4"/>
+<path d="M811 377L829 386L811 395Z" fill="#7a3fc4"/>
+<circle cx="310" cy="386" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="386" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="740" cy="386" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="900" cy="386" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="392" font-size="18" fill="#fff" font-weight="700" text-anchor="end">GPIO 27</text>
+<text x="62" y="392" font-size="15" fill="#a9c4c9" font-weight="400" text-anchor="start">RTS</text>
+<text x="488" y="392" font-size="17" fill="#fff" font-weight="700" text-anchor="start">T2IN</text>
+<text x="488" y="409" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 10</text>
+<text x="722" y="392" font-size="17" fill="#fff" font-weight="700" text-anchor="end">T2OUT</text>
+<text x="722" y="409" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="end">Chip-Pin 7</text>
+<text x="918" y="392" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pin 5</text>
+<text x="1142" y="392" font-size="15" fill="#54696e" font-weight="400" text-anchor="end">CTS</text>
+<path d="M310 443H470" stroke="#0a7fb8" stroke-width="5"/>
+<path d="M740 443H900" stroke="#0a7fb8" stroke-width="5"/>
+<path d="M399 434L381 443L399 452Z" fill="#0a7fb8"/>
+<path d="M829 434L811 443L829 452Z" fill="#0a7fb8"/>
+<circle cx="310" cy="443" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="443" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="740" cy="443" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="900" cy="443" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="449" font-size="18" fill="#fff" font-weight="700" text-anchor="end">GPIO 33</text>
+<text x="62" y="449" font-size="15" fill="#a9c4c9" font-weight="400" text-anchor="start">CTS</text>
+<text x="488" y="449" font-size="17" fill="#fff" font-weight="700" text-anchor="start">R2OUT</text>
+<text x="488" y="466" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 9</text>
+<text x="722" y="449" font-size="17" fill="#fff" font-weight="700" text-anchor="end">R2IN</text>
+<text x="722" y="466" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="end">Chip-Pin 8</text>
+<text x="918" y="449" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pin 4</text>
+<text x="1142" y="449" font-size="15" fill="#54696e" font-weight="400" text-anchor="end">RTS</text>
+<path d="M310 500H470" stroke="#222" stroke-width="5"/>
+<path d="M740 500H900" stroke="#222" stroke-width="5"/>
+<circle cx="310" cy="500" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="470" cy="500" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="740" cy="500" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<circle cx="900" cy="500" r="8" fill="#f4c542" stroke="#7c6210" stroke-width="1.5"/>
+<text x="292" y="506" font-size="18" fill="#fff" font-weight="700" text-anchor="end">GND</text>
+<text x="488" y="506" font-size="17" fill="#fff" font-weight="700" text-anchor="start">GND</text>
+<text x="488" y="523" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="start">Chip-Pin 15</text>
+<text x="722" y="506" font-size="17" fill="#fff" font-weight="700" text-anchor="end">GND</text>
+<text x="722" y="523" font-size="11.5" fill="#bcd4f0" font-weight="400" text-anchor="end">Chip-Pin 15</text>
+<text x="918" y="506" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pin 7</text>
+<text x="1142" y="506" font-size="15" fill="#54696e" font-weight="400" text-anchor="end">SGND</text>
+<text x="390" y="588" font-size="14" fill="#54696e" font-weight="400" text-anchor="middle">3.3 V Pegel</text>
+<text x="820" y="588" font-size="14" fill="#b3231b" font-weight="700" text-anchor="middle">RS232, bis ±12 V</text>
+<text x="40" y="636" font-size="18" fill="#12292e" font-weight="700" text-anchor="start">Pinlage: Buchse an der Maschine von vorne = Stecker von der Lötseite</text>
+<path d="M70 662H610Q628 662 624 680L606 752Q602 768 586 768H94Q78 768 74 752L56 680Q52 662 70 662Z" fill="#dbe4e6" stroke="#8fa5aa" stroke-width="2"/>
+<circle cx="592" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="592" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">1</text>
+<circle cx="550" cy="694" r="15" fill="#1b8a4b" stroke="#1b8a4b" stroke-width="1.5"/>
+<text x="550" y="699" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<circle cx="508" cy="694" r="15" fill="#e07b00" stroke="#e07b00" stroke-width="1.5"/>
+<text x="508" y="699" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<circle cx="466" cy="694" r="15" fill="#0a7fb8" stroke="#0a7fb8" stroke-width="1.5"/>
+<text x="466" y="699" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<circle cx="424" cy="694" r="15" fill="#7a3fc4" stroke="#7a3fc4" stroke-width="1.5"/>
+<text x="424" y="699" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<circle cx="382" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="382" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">6</text>
+<circle cx="340" cy="694" r="15" fill="#222" stroke="#222" stroke-width="1.5"/>
+<text x="340" y="699" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">7</text>
+<circle cx="298" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="298" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">8</text>
+<circle cx="256" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="256" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">9</text>
+<circle cx="214" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="214" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">10</text>
+<circle cx="172" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="172" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">11</text>
+<circle cx="130" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="130" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">12</text>
+<circle cx="88" cy="694" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="88" y="699" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">13</text>
+<circle cx="571" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="571" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">14</text>
+<circle cx="529" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="529" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">15</text>
+<circle cx="487" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="487" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">16</text>
+<circle cx="445" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="445" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">17</text>
+<circle cx="403" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="403" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">18</text>
+<circle cx="361" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="361" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">19</text>
+<circle cx="319" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="319" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">20</text>
+<circle cx="277" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="277" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">21</text>
+<circle cx="235" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="235" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">22</text>
+<circle cx="193" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="193" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">23</text>
+<circle cx="151" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="151" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">24</text>
+<circle cx="109" cy="736" r="15" fill="#fff" stroke="#9db0b4" stroke-width="1.5"/>
+<text x="109" y="741" font-size="13" fill="#7b8f94" font-weight="400" text-anchor="middle">25</text>
+<rect x="684" y="616" width="476" height="284" rx="16" fill="#fff3da" stroke="#e3b34c" stroke-width="1.5"/>
+<text x="704" y="648" font-size="18" fill="#5a3b00" font-weight="700" text-anchor="start">Unbedingt beachten</text>
+<circle cx="711" cy="674" r="3.5" fill="#5a3b00"/>
+<text x="722" y="680" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">Nie direkt verbinden: RS232 zerstört den ESP32.</text>
+<circle cx="711" cy="702" r="3.5" fill="#5a3b00"/>
+<text x="722" y="708" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">MAX3232 mit 3V3 versorgen, nicht mit 5 V (VIN).</text>
+<circle cx="711" cy="730" r="3.5" fill="#5a3b00"/>
+<text x="722" y="736" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">Alle Teile brauchen gemeinsames GND.</text>
+<circle cx="711" cy="758" r="3.5" fill="#5a3b00"/>
+<text x="722" y="764" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">Maschine beim Anstecken ausschalten.</text>
+<circle cx="711" cy="786" r="3.5" fill="#5a3b00"/>
+<text x="722" y="792" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">Kleine Module mit DB9-Buchse haben oft nur 2 Kanäle</text>
+<text x="722" y="820" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">(TX, RX). Dann GPIO 27/33 und Pin 4/5 weglassen und</text>
+<text x="722" y="848" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">in App und Maschine Handshake «Software» wählen.</text>
+<circle cx="711" cy="870" r="3.5" fill="#5a3b00"/>
+<text x="722" y="876" font-size="16" fill="#5a3b00" font-weight="400" text-anchor="start">Abschirmung des Kabels an Pin 1, nur auf dieser Seite.</text>
+<text x="40" y="806" font-size="16" fill="#12292e" font-weight="700" text-anchor="start">Nur mit dem nackten Chip MAX3232 (DIP-16) nötig, Module haben sie schon:</text>
+<text x="40" y="832" font-size="15.5" fill="#12292e" font-weight="400" text-anchor="start">5 Kondensatoren 100 nF: Pin 1 zu 3, Pin 4 zu 5, Pin 2 zu 15, Pin 6 zu 15, Pin 16 zu 15.</text>
+<text x="40" y="858" font-size="16" fill="#12292e" font-weight="400" text-anchor="start">Unbenutzte Stifte frei lassen. Reihenfolge der Stifte am ESP32 hier schematisch:</text>
+<text x="40" y="884" font-size="16" fill="#12292e" font-weight="400" text-anchor="start">massgebend ist der Aufdruck auf dem Board (25 oder D25, 26 oder D26 …).</text>
+</svg>

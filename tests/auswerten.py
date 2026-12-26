@@ -15,7 +15,12 @@ for n, e in ende.items():
 L = open(D + 'online.log').read().split('\n')
 fehlt = [x for x in ('PR1000,0', 'RS5000,3000,1', 'RC1', 'RS', 'SP3', 'ZP800,150', 'ZT1', 'ZT0', 'PB2,1', 'PS1,0', 'SV40000', 'XX95', 'BP', 'PD', 'NR', 'SU4', 'FL25000', 'FF') if x not in L]
 if fehlt: print('online FEHLER nicht gesendet', fehlt); gut = False
-for n in ('bedienung', 'zeichnen', 'online'):
+for n in ('bridge', 'bridge2'):
+    R = open(D + n + '.log').read(); T = open(D + n + '-tcp.log').read().split('\n')
+    ok = 'WLAN Werkstatt Ü laenge=13 - - -' in R and 'falsch' not in R and 'KAPUTT' not in R and 'UNBEKANNT' not in R and ('STOERUNG' in R) == (n == 'bridge2')
+    ok = ok and T[0] == 'ZPN1 19200 8N1 hardware' and 'PR1000,0' in T and sum(x.startswith('JB') for x in T) > 9
+    if not ok: print(n, 'FEHLER Protokoll', R[-300:], T[:3]); gut = False
+for n in ('bedienung', 'zeichnen', 'online', 'bridge', 'bridge2'):
     t = open(D + n + '.out').read(); m = re.search(r'ERGEBNIS (.*)', t); f = json.loads(m[1])['fehler'] if m else [t[-600:]]
     print(n, 'ok' if not f else 'FEHLER ' + str(f)); gut = gut and not f
 sys.exit(0 if gut else 1)

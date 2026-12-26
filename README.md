@@ -1,6 +1,6 @@
 # Cutter-Steuerung PN
 
-Software zum Bedienen eines Cutters der Zünd PN-Serie über RS232 (HP-GL), für macOS und Windows 11.
+Software zum Bedienen eines Cutters der Zünd PN-Serie über RS232 oder eine ESP32-Bridge im WLAN (HP-GL), für macOS und Windows 11.
 
 > Bisher nur mit Simulation und nachgebildeter Maschine getestet, **noch nie an einem echten Cutter**. Beim ersten Mal ohne Werkzeug oder mit Zeichenstift fahren, Hand am Not-Aus.
 
@@ -11,7 +11,7 @@ Software zum Bedienen eines Cutters der Zünd PN-Serie über RS232 (HP-GL), für
   Die Datei ist nicht signiert, SmartScreen kann nachfragen.
 - Ohne App: `Cutter-Steuerung.html` in Chrome oder Edge öffnen.
 
-Unter «Maschineneinstellungen» als Ziel «Maschine über RS232» und den Anschluss wählen. Baudrate, Format und Handshake müssen mit Menü 51 der Maschine übereinstimmen.
+Unter «Maschineneinstellungen» als Ziel «Maschine», als Kommunikation «RS232» und den Anschluss wählen. Für den Weg über WLAN siehe «ESP32-Bridge». Baudrate, Format und Handshake müssen mit Menü 51 der Maschine übereinstimmen.
 
 Einstellungen und Zeichnung liegen hier:
 - macOS: `~/Library/Application Support/Cutter-Steuerung PN/daten.json`
@@ -33,6 +33,25 @@ Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick 
 | Doppelklick oder Alt-Klick | einzelnen Pfad einer Gruppe wählen |
 
 Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt kehrt das um), der runde Griff dreht (Umschalt: 15°-Schritte). Genaue Werte stehen rechts unter der Auswahl.
+
+## ESP32-Bridge
+
+Statt über ein Kabel am Computer läuft die Verbindung über WLAN: Computer ⇢ WLAN ⇢ ESP32 ⇢ Pegelwandler MAX3232 ⇢ RS232-Buchse der Maschine.
+
+![Anschlussbild](esp32/anschluss.png)
+
+Gebraucht werden ein klassisches ESP32 DevKit (WROOM-32), ein MAX3232-Modul mit vier Kanälen, ein DB25-Stecker (male) und ein USB-Netzteil. Den ESP32 nie direkt an RS232 anschliessen.
+
+1. Unter «Maschineneinstellungen» die Kommunikation «ESP32-Bridge (WLAN)» wählen.
+2. ESP32 per USB-Datenkabel anschliessen, USB-Anschluss wählen, WLAN-Namen (2.4 GHz) und Passwort eingeben, «Software aufspielen».
+3. Die IP-Adresse wird danach selbst eingetragen. Bei Bedarf eine feste IP-Adresse wählen oder im Router reservieren.
+4. ESP32 an die Maschine anschliessen und «Mit Maschine verbinden».
+
+Baudrate, Format und Handshake gelten zwischen ESP32 und Maschine und kommen bei jedem Verbinden von der App (TCP-Port 2323). LED am ESP32: blinkt schnell = sucht WLAN, leuchtet = bereit, blinkt langsam = App verbunden.
+
+Bricht die Verbindung ab, gibt der ESP32 keine angefangenen Befehle weiter und sendet nach spätestens rund 10 Sekunden `PU;ZT0;` (Werkzeug hoch, Fräser aus). Bereits übertragene Blöcke führt die Maschine noch aus. Die Bridge hat keine Anmeldung: Wer im selben WLAN ist, kann sie ansprechen. Deshalb nur in einem eigenen, geschützten WLAN betreiben.
+
+Der Quellcode liegt in `esp32/`, `sh esp32/bauen.sh` übersetzt ihn mit arduino-cli (Core esp32:esp32 4.0.0, LGPL 2.1 / Apache 2.0) nach `web/esp-daten.js`.
 
 ## Reiter Online
 
@@ -57,7 +76,8 @@ Eine Fahrt wird in Stücken von rund einer Sekunde gesendet. «Fahrt stoppen» w
 ## Aufbau
 | Ordner | Inhalt |
 |---|---|
-| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Reiter Online (`online.js`), Bedienung (`app.js`) |
+| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Reiter Online (`online.js`), Aufspielen auf den ESP32 (`esp.js`), Bedienung (`app.js`) |
+| `esp32/` | Software der ESP32-Bridge und Anschlussbild |
 | `mac/` | Mac-App (Swift, AppKit, WebKit) |
 | `windows/` | Windows-App (C#, .NET 10, WinForms, WebView2) |
 | `tests/` | Nachgebildete Maschine und Übertragungstests |
@@ -68,6 +88,7 @@ Eine Fahrt wird in Stücken von rund einer Sekunde gesendet. «Fahrt stoppen» w
 ## Bauen
 ```sh
 sh mac/bauen.sh        # braucht Xcode Command Line Tools
+sh esp32/bauen.sh      # nur nach Änderungen an der Bridge, braucht arduino-cli
 sh windows/bauen.sh    # braucht .NET SDK 10, läuft auch auf dem Mac
 bash tests/mac-test.sh # Übertragungstests der Mac-App
 ```

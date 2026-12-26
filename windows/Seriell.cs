@@ -2,8 +2,16 @@ using System.IO.Ports;
 
 namespace CutterSteuerung;
 
+public interface ILeitung : IDisposable
+{
+    event Action<byte[]>? Empfangen;
+    event Action? Verloren;
+    void Starten();
+    Task Schreiben(byte[] daten);
+}
+
 /// <summary>Serielle Schnittstelle. Ein von der Maschine angehaltener Sendevorgang (CTS/XOFF) kann jederzeit abgebrochen werden.</summary>
-public sealed class Seriell : IDisposable
+public sealed class Seriell : ILeitung
 {
     readonly SerialPort port;
     readonly CancellationTokenSource ende = new();
@@ -20,8 +28,8 @@ public sealed class Seriell : IDisposable
     {
         port = new SerialPort(name, baud, paritaet switch { "E" => Parity.Even, "O" => Parity.Odd, _ => Parity.None }, bits, stopp == 2 ? StopBits.Two : StopBits.One)
         {
-            Handshake = handshake == "software" ? Handshake.XOnXOff : Handshake.RequestToSend,
-            DtrEnable = true,
+            Handshake = handshake switch { "software" => Handshake.XOnXOff, "none" => Handshake.None, _ => Handshake.RequestToSend },
+            DtrEnable = handshake != "none",
             WriteTimeout = 200,
             ReadTimeout = 200,
             WriteBufferSize = 4096,
@@ -30,6 +38,16 @@ public sealed class Seriell : IDisposable
         catch (UnauthorizedAccessException) { port.Dispose(); throw new IOException("Der Anschluss wird bereits von einem anderen Programm verwendet."); }
         catch (Exception e) { port.Dispose(); throw new IOException($"Der Anschluss {name} lässt sich nicht öffnen: {e.Message}"); }
         port.DiscardInBuffer();
+    }
+
+    /// <summary>Steuerleitungen setzen (ESP32 neu starten, Bootloader). Nur ohne Handshake.</summary>
+    public void Leitungen(bool dtr, bool rts) { port.DtrEnable = dtr; port.RtsEnable = rts; }
+
+    public async Task Baudrate(int n)
+    {
+        for (int i = 0; i < 200 && port.BytesToWrite > 0; i++) await Task.Delay(5);
+        await Task.Delay(20);
+        port.BaudRate = n;
     }
 
     public void Starten() => new Thread(Lesen) { IsBackground = true, Name = "Seriell" }.Start();
