@@ -3,3 +3,4 @@ windows/bin/
 windows/obj/
 windows/publish/
 apps/*.app
+esp32/bridge/build/

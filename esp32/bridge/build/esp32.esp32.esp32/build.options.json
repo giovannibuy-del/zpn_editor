@@ -1,9 +1,0 @@
-{
-  "additionalFiles": "../..",
-  "compiler.optimization_flags": "-Os",
-  "customBuildProperties": "",
-  "fqbn": "esp32:esp32:esp32",
-  "hardwareFolders": "/private/tmp/claude-501/s/066478130304/scratchpad/esp/data/packages/esp32/hardware/esp32/4.0.0,/private/tmp/claude-501/s/066478130304/scratchpad/esp/data/packages/esp32/hardware/esp32/4.0.0",
-  "otherLibrariesFolders": "/private/tmp/claude-501/s/066478130304/scratchpad/esp/user/libraries",
-  "sketchLocation": "/Users/giovanni/Library/Application Support/Claude/scratch-workspaces/6b6a4708-5ca2-4f23-8e49-8fd81bbf19b4/f6cad885-e250-4ac8-a8bd-8387d27b266c/scratch-2026-12-26-0a7f2d/esp32/bridge"
-}
