@@ -1,7 +1,7 @@
 /* ===== Stammdaten. Werte und Messertypen aus dem Service-Handbuch PN-Serie. ===== */
 const MODELS=[['M-800',800,1300],['M-1200',1200,1300],['M-1600',1600,1300]];
 const DEF=()=>({
- machine:{model:'M-1200',w:1200,h:1300,link:'sim',port:'',baud:19200,fmt:'8N1',flow:'hardware',refMode:'machine',refX:0,refY:0,vacOn:true,vacOff:false,vacWait:2,vacWidth:0,park:false,parkX:0,parkY:0,offline:false,innerFirst:true,echo:true,win:3,tol:.02,simSpeed:5},
+ machine:{model:'M-1200',w:1200,h:1300,link:'sim',port:'',baud:19200,fmt:'8N1',flow:'hardware',refMode:'machine',refX:0,refY:0,vacOn:true,vacOff:false,vacWait:2,vacWidth:0,park:false,parkX:0,parkY:0,offline:false,innerFirst:true,echo:true,win:3,tol:.02,simSpeed:5,pad:0,padZero:'pad'},
  tools:[
   {id:'huelse',name:'Einsatzhülse mit Messerhalter',mod:'tz',max:4,link:0,note:'Mit optionalem Gleitschuh bis 8 mm'},
   {id:'eot40',name:'EOT-40 Oszillierwerkzeug',mod:'tz',max:0,link:0,note:''},

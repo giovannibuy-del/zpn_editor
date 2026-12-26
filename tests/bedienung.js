@@ -18,7 +18,17 @@ setz(1,'tool','c2');await sleep(60);pr('C2 ohne Tiefe',!tief(1)&&st.layers[1].de
 setz(1,'depth','2');await sleep(60);pr('Fräser Durchgänge '+Core.depths(Core.forLayer(st.profiles.find(p=>p.id==='p5'),st.layers[1],st.tools.find(t=>t.id==='r45'))),true);setz(1,'tool','huelse');await sleep(60);
 setz(1,'profile','p2');await sleep(60);pr('Tiefe nach Werkzeugwechsel zurückgesetzt',tief(1)?.value==='0.3');
 await kl('nav [data-tab=we]');pr('Reiter Werkzeuge',!document.querySelector('#we').hidden);const np=st.profiles.length;await kl('[data-a=pnew]');pr('Neues Profil',st.profiles.length===np+1);
-await kl('nav [data-tab=ma]');pr('Reiter Maschine',!document.querySelector('#ma').hidden);wahl('[data-b="m.link"]','sim');wahl('[data-b="m.simSpeed"]','100');await kl('#ma [data-a=connect]',900);pr('Verbinden',!!mach);
+await kl('nav [data-tab=ma]');pr('Reiter Maschine',!document.querySelector('#ma').hidden);// Unterlage
+const mz=()=>Core.build(st,[0,0]).blocks.filter(b=>b.layer===st.layers[1].id).map(b=>(/ZP(-?\d+,-?\d+)/.exec(b.cmd)||[])[1]).filter(Boolean)[0];
+pr('ohne Dicke keine Nullpunktwahl',!document.querySelector('[data-b="m.padZero"]'));pr('Anzeige 0.0',document.querySelector('[data-b="m.pad"]').value==='0.0');const m0=mz();
+wahl('[data-b="m.pad"]','2.54');await sleep(80);pr('auf 0.1 gerundet',st.machine.pad===2.5&&document.querySelector('[data-b="m.pad"]').value==='2.5');pr('Nullpunkt Unterlage: unverändert',mz()===m0);
+wahl('[data-b="m.padZero"]','table');await sleep(80);pr('Nullpunkt Tisch '+m0+' → '+mz(),m0==='300,-70'&&mz()==='550,-320');
+const p2=st.profiles.find(p=>p.id==='p2'),d0=p2.down;p2.zero='top';p2.down=.3;pr('Bezug Material: nicht verschoben',mz()==='300,30');p2.zero='base';p2.down=2.5;
+pr('Tisch geschützt',Core.build(st,[0,0]).issues.some(i=>i.l==='err'&&/den Tisch treffen/.test(i.t)));p2.down=2.4;pr('knapp darunter erlaubt',!Core.build(st,[0,0]).issues.some(i=>/den Tisch treffen/.test(i.t)));p2.down=d0;
+const F5=st.profiles.find(p=>p.id==='p5');const alt=clone(st.layers[1]);Object.assign(st.layers[1],{tool:'r45',profile:'p5'});const sl=clone(st.slots[3]);st.slots[3]={tool:'r45',blade:'f1'};
+const fz=Core.build(st,[0,0]).blocks.filter(b=>b.layer===st.layers[1].id&&b.type==='path')[0].cmd.match(/ZP[^;]*/g).join();pr('Fräser Durchgänge '+fz,fz==='ZP750,-390,ZP750,-230');Object.assign(st.layers[1],alt);st.slots[3]=sl;
+pr('gespeichert',pack().machine.pad===2.5&&merge(pack()).machine.padZero==='table');wahl('[data-b="m.pad"]','0');await sleep(80);pr('zurück',mz()===m0);
+wahl('[data-b="m.link"]','sim');wahl('[data-b="m.simSpeed"]','100');await kl('#ma [data-a=connect]',900);pr('Verbinden',!!mach);
 await kl('nav [data-tab=ed]');await kl('[data-a=start]',900);pr('Startdialog',document.querySelector('#dlg').open);await kl('#io');for(let i=0;i<300&&run;i++)await sleep(50);pr('Simulation: '+jobView,jobView==='Simulation abgeschlossen.');
 await kl('#conn [data-a=disconnect]',300);pr('Trennen',!mach);
 const vor=st.paths.length;await datei('#file','teil.dxf','0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nTest\n10\n0\n20\n0\n11\n50\n21\n20\n0\nCIRCLE\n8\nTest\n10\n30\n20\n30\n40\n10\n0\nENDSEC\n0\nEOF\n');
