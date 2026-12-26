@@ -1,0 +1,15 @@
+import json, re, sys
+D = sys.argv[1] + '/'; gut = True
+ende = {'auftrag': 'Auftrag abgeschlossen.', 'stopp': 'Gestoppt.', 'kabel-ab': 'Abgebrochen', 'blockiert': 'Übertragung gestoppt.'}
+for n, e in ende.items():
+    t = open(D + n + '.out').read(); m = re.search(r'ERGEBNIS (.*)', t); r = json.loads(m[1]) if m else {}
+    ok = r.get('verbunden') and r.get('gestartet') and r.get('fertig') and r.get('getrennt') and r.get('ende', '').startswith(e)
+    L = open(D + n + '.log').read().split('\n')[:-1]
+    if n == 'auftrag' and ok:
+        i = max(k for k, x in enumerate(L) if x == 'OR')
+        ok = [x for x in L[i + 1:] if not x.startswith('JB')] == [x.strip().replace('\x1b', 'ESC') for x in r['soll'].split(';') if x.strip()]
+    if n == 'stopp' and ok: ok = r['stoppMs'] < 2000 and L[-3:-1] == ['PU', 'ZT0']
+    if n == 'blockiert' and ok: ok = r['knopf'] and r['abbruchMs'] < 3000
+    print(n, 'ok' if ok else 'FEHLER ' + t[-400:]); gut = gut and ok
+    if n == 'auftrag': print('\n'.join(re.findall(r'(?:KLICK|KNOPF).*', t)))
+sys.exit(0 if gut else 1)
