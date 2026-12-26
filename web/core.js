@@ -195,6 +195,9 @@ function order(paths,from,innerFirst){
 /* ---------- Auftrag erzeugen ---------- */
 const MOD={tz:'Tz-Modul (Z-Achse)',c2:'C2-Schneidmodul (Druck)',router:'Fräsmodul',pen:'Zeichenstift'};
 const hu=v=>Math.round(v*100), num=v=>+(+v).toFixed(2);
+const cut=pr=>+(pr.zero==='base'?+pr.thick+ +pr.down:+pr.down).toFixed(4); // Schnitttiefe im Material in mm
+const hasDepth=t=>!!t&&(t.mod==='tz'||t.mod==='router'); // nur Module mit Z-Achse, C2 und Stift haben keine einstellbare Tiefe
+const forLayer=(pr,L,t)=>hasDepth(t)&&L.depth!==undefined?{...pr,down:+(pr.zero==='base'?+L.depth-pr.thick:+L.depth).toFixed(4)}:pr; // eigene Tiefe der Ebene
 function depths(pr,mod){ // ZP-Tiefen je Durchgang in mm
   const n=Math.max(1,Math.round(pr.passes||1)),r=[];
   for(let i=1;i<=n;i++)r.push(pr.zero==='base'?-pr.thick+(pr.thick+pr.down)*i/n:pr.down*i/n);return r}
@@ -218,21 +221,22 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
   for(const L of st.layers){const ps=st.paths.filter(p=>p.layer===L.id);if(!ps.length)continue;
     if(!L.visible){warn(`Ebene «${L.name}» ist ausgeblendet und wird nicht bearbeitet.`);continue}
     if(!L.tool||!L.profile){warn(`Ebene «${L.name}» hat ${L.tool?'kein Schneidprofil':'kein Werkzeug'} und wird nicht bearbeitet.`);continue}
-    const pr=st.profiles.find(p=>p.id===L.profile),tool=st.tools.find(t=>t.id===L.tool);if(!pr||!tool||pr.tool!==tool.id){err(`Ebene «${L.name}»: Das Schneidprofil passt nicht zum Werkzeug.`);continue}
-    const blade=st.blades.find(b=>b.id===pr.blade),N=`Profil «${pr.name}»`;
+    const pr0=st.profiles.find(p=>p.id===L.profile),tool=st.tools.find(t=>t.id===L.tool),pr=pr0&&forLayer(pr0,L,tool);if(!pr||!tool||pr.tool!==tool.id){err(`Ebene «${L.name}»: Das Schneidprofil passt nicht zum Werkzeug.`);continue}
+    const blade=st.blades.find(b=>b.id===pr.blade),own=pr!==pr0&&cut(pr)!==cut(pr0),N=`Profil «${pr.name}»`+(own?` in Ebene «${L.name}»`:'');if(pr!==pr0&&!(+L.depth>0)){err(`Ebene «${L.name}»: Die Schnitttiefe ist ungültig.`);continue}
     let slot=0;for(let i=1;i<=4;i++)if(st.slots[i].tool===tool.id&&(!slot||st.slots[i].blade===pr.blade))slot=i;
     if(!slot){err(`«${tool.name}» ist keinem Werkzeugplatz zugewiesen (Reiter Werkzeugeinstellungen).`);continue}
     if((st.slots[slot].blade||'')!==(pr.blade||''))err(`${N} braucht «${blade?blade.name:'kein Messer'}», auf Platz ${slot} ist etwas anderes eingesetzt.`);
-    const z=tool.mod==='tz'||tool.mod==='router',ds=depths(pr);
+    const z=hasDepth(tool),ds=depths(pr);
     const o2=z&&used.find(u=>u.slot===slot&&u.pr.zero!==pr.zero);if(o2)err(`Werkzeugplatz ${slot}: «${o2.pr.name}» und «${pr.name}» setzen verschiedene Z-Nullpunkte voraus (Schneidunterlage und Materialoberfläche). Pro Platz ist nur einer möglich.`);
     if(!(pr.speed>=1&&pr.speed<=1000&&pr.speedUp>=1&&pr.speedUp<=1000))err(`${N}: Geschwindigkeiten müssen zwischen 1 und 1000 mm/s liegen.`);
-    if(z){const cut=pr.zero==='base'?pr.thick+pr.down:pr.down;if(cut<=0)err(`${N}: Mit dieser Tiefe berührt das Werkzeug das Material nicht.`);
+    if(z){const tief=cut(pr);if(!(tief>0))err(`${N}: Mit dieser Tiefe berührt das Werkzeug das Material nicht.`);
       if(pr.up<0||pr.up>32)err(`${N}: Position oben muss zwischen 0 und 32 mm liegen.`);if(ds.some(d=>Math.abs(d)>32))err(`${N}: Tiefe liegt ausserhalb von ±32 mm.`);
       if(pr.zero==='base'&&pr.up<=pr.thick)err(`${N}: Position oben (${pr.up} mm) liegt nicht über dem Material (${pr.thick} mm). Das Werkzeug würde beim Leerfahren durchs Material ziehen.`);
       else if(pr.zero==='base'&&pr.up<pr.thick+2)warn(`${N}: Das Handbuch empfiehlt als Position oben Materialstärke + 2 mm.`);
       if(pr.zero==='top'&&pr.up<=0)err(`${N}: Position oben muss über der Materialoberfläche liegen.`);
-      if(tool.max&&cut>tool.max)err(`${N}: Tiefe ${num(cut)} mm übersteigt das Maximum von «${tool.name}» (${tool.max} mm).`);
-      if(blade&&blade.max&&cut>blade.max)err(`${N}: Tiefe ${num(cut)} mm übersteigt das Maximum von «${blade.name}» (${blade.max} mm).`);
+      if(own&&pr.zero==='base'&&pr.down>.5)warn(`Ebene «${L.name}»: Schneidet ${num(pr.down)} mm tief in die Unterlage.`);
+      if(tool.max&&tief>tool.max)err(`${N}: Tiefe ${num(tief)} mm übersteigt das Maximum von «${tool.name}» (${tool.max} mm).`);
+      if(blade&&blade.max&&tief>blade.max)err(`${N}: Tiefe ${num(tief)} mm übersteigt das Maximum von «${blade.name}» (${blade.max} mm).`);
       const zm=tool.mod==='router'?50:300;if(!(pr.zLift>=1&&pr.zLift<=zm&&pr.zLower>=1&&pr.zLower<=zm))err(`${N}: Z-Geschwindigkeit muss zwischen 1 und ${zm} mm/s liegen.`)}
     if(tool.mod==='c2'&&!(pr.pressure>=30&&pr.pressure<=1500))err(`${N}: Schneiddruck am C2-Modul muss zwischen 30 und 1500 g liegen.`);
     if(tool.mod==='tz'&&pr.usePressure&&!(pr.pressure>=2000&&pr.pressure<=10000))err(`${N}: Druck am Tz-Modul muss zwischen 2000 und 10000 g liegen.`);
@@ -243,10 +247,11 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
       if(k=n(m=>m.side==='in'&&m.paths.length>1))warn(`Ebene «${L.name}»: ${W(k,'hat','haben')} Engstellen, durch die der Fräser nicht passt. Dort bleibt Material stehen.`);
       if(k=n(m=>m.hit))warn(`Ebene «${L.name}»: ${W(k,'kommt','kommen')} einer anderen Kontur näher als der Fräserradius. Diese würde angefräst.`);
       if(k=n(m=>m.open))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} offen und ${k===1?'wird':'werden'} mittig ohne Radiuskorrektur gefräst.`)}
+    if(own&&pr.tested)warn(`Ebene «${L.name}»: Die Schnitttiefe ${num(cut(pr))} mm weicht vom getesteten Profil ab (${num(cut(pr0))} mm).`);
     if(!pr.tested)warn(`${N} ist noch nicht als getestet markiert.`);
     if(router&&tool.mod!=='router')blocks.push({type:'setup',cmd:'PU;ZT0;'});router=tool.mod==='router';
     blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;for(const q of m.paths)run.push({id:p.id,closed:p.closed,pts:q,bb:bbox(q)})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
-    used.push({layer:L,tool,blade,pr,slot,n:ps.length,side:router?used.side:''});
+    used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:''});
     for(const w of order(run,pos,M.innerFirst)){let c='',end=null;
       ds.forEach((d,k)=>{let q=w.pts.slice();if(w.p.closed){q.push(q[0]);let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=w.pts.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else if(k%2)q.reverse();
         if(ds.length>1&&z)c+=`ZP${hu(pr.up)},${hu(d)};`;
@@ -262,4 +267,4 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
   if(M.park&&(+M.parkX+o[0]<0||+M.parkY+o[1]<0||+M.parkX+o[0]>+M.w||+M.parkY+o[1]>+M.h))err('Die Parkposition liegt ausserhalb der Arbeitsfläche.');
   if(M.refMode!=='soft'&&!ref&&all.length)warn('Der Referenzpunkt der Maschine ist nicht bekannt. Die Arbeitsfläche wurde ab Nullpunkt geprüft.');
   return{blocks,issues:is,ok:!is.some(i=>i.l==='err'),bb,used,stats:{len,air,lifts,time,paths:all.length},text:blocks.map(b=>b.cmd).join('\r\n')+'\r\n'+(M.offline?'NR;\r\n':'')}}
-return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,MOD,num,inside,clean}})();
+return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,cut,hasDepth,forLayer,MOD,num,inside,clean}})();
