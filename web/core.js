@@ -199,11 +199,21 @@ const cut=pr=>+(pr.zero==='base'?+pr.thick+ +pr.down:+pr.down).toFixed(4); // Sc
 const hasDepth=t=>!!t&&(t.mod==='tz'||t.mod==='router'); // nur Module mit Z-Achse, C2 und Stift haben keine einstellbare Tiefe
 const forLayer=(pr,L,t)=>hasDepth(t)&&L.depth!==undefined?{...pr,down:+(pr.zero==='base'?+L.depth-pr.thick:+L.depth).toFixed(4)}:pr; // eigene Tiefe der Ebene
 const padShift=(M,pr)=>+M.pad>0&&M.padZero==='table'&&pr.zero==='base'?+M.pad:0; // Z-Nullpunkt auf dem Tisch: alles um die Unterlage höher
-function depths(pr,mod){ // ZP-Tiefen je Durchgang in mm
-  const n=Math.max(1,Math.round(pr.passes||1)),r=[];
-  for(let i=1;i<=n;i++)r.push(pr.zero==='base'?-pr.thick+(pr.thick+pr.down)*i/n:pr.down*i/n);return r}
+/* Durchgänge: x = Tiefe im Material, d = ZP-Tiefe ab Nullpunkt, fin = Schlichtgang. Beim Fräsen nach Zustellung, Anzahl oder eigener Liste. */
+function passes(pr,mod){const ges=cut(pr),o=pr.zero==='base'?-pr.thick:0,R=mod==='router',fin=R&&!!pr.finish,rest=fin?+(ges-pr.finZ).toFixed(4):ges,r=[],e=err=>({r:[{x:ges,d:+(o+ges).toFixed(4),fin:false}],err}),gl=n=>{for(let i=1;i<=n;i++)r.push(rest*i/n)};
+  if(!(ges>0))return e('');
+  if(fin&&!(pr.finZ>=0&&rest>0))return e(`Das Aufmass in der Tiefe (${num(pr.finZ)} mm) muss kleiner sein als die Schnitttiefe (${num(ges)} mm)`);
+  if(R&&pr.passMode==='step'){if(!(pr.step>=.05))return e('Die Zustellung pro Durchgang muss mindestens 0.05 mm sein');gl(Math.ceil(rest/pr.step-1e-6))}
+  else if(R&&pr.passMode==='list'){const l=String(pr.steps||'').split(/[;\/\s]+/).map(x=>x.replace(/,$/,'')).filter(Boolean).map(x=>+x.replace(',','.'));if(!l.length||l.some(v=>!(v>=.05)))return e('Die Zustellungen bitte als Zahlen ab 0.05 mm eingeben, getrennt mit Strichpunkt, zum Beispiel 3; 2; 1');
+    for(let t=0,i=0;rest-t>1e-6&&r.length<=100;i++){t=Math.min(rest,t+l[Math.min(i,l.length-1)]);r.push(t)}}
+  else gl(Math.max(1,Math.round(pr.passes||1)));
+  if(r.length>100)return e('Mehr als 100 Durchgänge sind nicht möglich. Bitte die Zustellung vergrössern');
+  const q=r.map(x=>({x,fin:false}));if(fin)q.push({x:ges,fin:true});return{r:q.map(p=>({...p,d:+(o+p.x).toFixed(4)})),err:''}}
+const depths=(pr,mod)=>passes(pr,mod).r.map(p=>p.d);
+function passText(pr,mod){const{r,err}=passes(pr,mod);if(err)return err+'.';const g=r.filter(p=>!p.fin),s=g.map((p,i)=>num(p.x-(i?g[i-1].x:0))),eq=s.every(v=>Math.abs(v-s[0])<.011);
+  return`${g.length} ${g.length===1?'Durchgang':'Durchgänge'} ${eq?'zu '+s[0]:s.join(' + ')} mm`+(pr.finish?`, dann Schlichten auf ${num(cut(pr))} mm${pr.finBack?' im Rücklauf':''}`:'')}
 function setup(pr,tool,slot,sh=0){const c=[`SP${slot};`],z=tool.mod==='tz'||tool.mod==='router';
-  if(z)c.push(`ZP${hu(pr.up+sh)},${hu(depths(pr)[0]-sh)};`,`ZS${num(pr.zLift)},${num(pr.zLower)};`);
+  if(z)c.push(`ZP${hu(pr.up+sh)},${hu(depths(pr,tool.mod)[0]-sh)};`,`ZS${num(pr.zLift)},${num(pr.zLower)};`);
   c.push(`VS${num(pr.speed/10)},${num(pr.speedUp/10)};`,`AS${pr.accDown},${pr.accUp};`);
   if(tool.mod!=='pen'&&tool.mod!=='router')c.push('TR1;',`AU${pr.liftAngle>0?num(pr.liftAngle):360};`);
   if(tool.mod==='c2'||tool.mod==='tz'&&pr.usePressure)c.push(`FS${Math.round(pr.pressure)};`);
@@ -227,7 +237,7 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
     let slot=0;for(let i=1;i<=4;i++)if(st.slots[i].tool===tool.id&&(!slot||st.slots[i].blade===pr.blade))slot=i;
     if(!slot){err(`«${tool.name}» ist keinem Werkzeugplatz zugewiesen (Reiter Werkzeugeinstellungen).`);continue}
     if((st.slots[slot].blade||'')!==(pr.blade||''))err(`${N} braucht «${blade?blade.name:'kein Messer'}», auf Platz ${slot} ist etwas anderes eingesetzt.`);
-    const z=hasDepth(tool),ds=depths(pr),sh=z?padShift(M,pr):0,pad=+M.pad||0;
+    const z=hasDepth(tool),pa=passes(pr,tool.mod),ds=pa.r.map(p=>p.d),sh=z?padShift(M,pr):0,pad=+M.pad||0;
     const o2=z&&used.find(u=>u.slot===slot&&u.pr.zero!==pr.zero);if(o2)err(`Werkzeugplatz ${slot}: «${o2.pr.name}» und «${pr.name}» setzen verschiedene Z-Nullpunkte voraus (Schneidunterlage und Materialoberfläche). Pro Platz ist nur einer möglich.`);
     if(!(pr.speed>=1&&pr.speed<=1000&&pr.speedUp>=1&&pr.speedUp<=1000))err(`${N}: Geschwindigkeiten müssen zwischen 1 und 1000 mm/s liegen.`);
     if(z){const tief=cut(pr);if(!(tief>0))err(`${N}: Mit dieser Tiefe berührt das Werkzeug das Material nicht.`);
@@ -243,24 +253,34 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
       const zm=tool.mod==='router'?50:300;if(!(pr.zLift>=1&&pr.zLift<=zm&&pr.zLower>=1&&pr.zLower<=zm))err(`${N}: Z-Geschwindigkeit muss zwischen 1 und ${zm} mm/s liegen.`)}
     if(tool.mod==='c2'&&!(pr.pressure>=30&&pr.pressure<=1500))err(`${N}: Schneiddruck am C2-Modul muss zwischen 30 und 1500 g liegen.`);
     if(tool.mod==='tz'&&pr.usePressure&&!(pr.pressure>=2000&&pr.pressure<=10000))err(`${N}: Druck am Tz-Modul muss zwischen 2000 und 10000 g liegen.`);
-    if(tool.mod==='router'){if(pr.rpm&&!(pr.rpm>=7000&&pr.rpm<=50000))err(`${N}: Drehzahl muss zwischen 7000 und 50000 U/min liegen.`);const c=ps.map(p=>comp.get(p.id)),n=f=>c.filter(f).length,W=(k,a,b)=>k===1?`1 Pfad ${a}`:`${k} Pfade ${b}`;let k;
+    if(tool.mod==='router'){if(pa.err)err(`${N}: ${pa.err}.`);
+      const gr=pa.r.reduce((m,p,i)=>Math.max(m,p.x-(i?pa.r[i-1].x:0)),0);if(!pa.err&&+blade?.dia>0&&gr>+blade.dia+1e-6)warn(`${N}: Ein Durchgang nimmt ${num(gr)} mm ab, mehr als der Fräserdurchmesser (${num(blade.dia)} mm). Das kann den Fräser überlasten.`);
+      if(pr.finish){if(!(pr.finSide>=0))err(`${N}: Das seitliche Aufmass ist ungültig.`);else if(+blade?.dia>0&&pr.finSide>blade.dia/2)err(`${N}: Das seitliche Aufmass darf höchstens der Fräserradius sein (${num(blade.dia/2)} mm).`);if(pr.finSpeed&&!(pr.finSpeed>=1&&pr.finSpeed<=1000))err(`${N}: Die Geschwindigkeit beim Schlichten muss zwischen 1 und 1000 mm/s liegen.`)}
+      if(pr.rpm&&!(pr.rpm>=7000&&pr.rpm<=50000))err(`${N}: Drehzahl muss zwischen 7000 und 50000 U/min liegen.`);const c=ps.map(p=>comp.get(p.id)),n=f=>c.filter(f).length,W=(k,a,b)=>k===1?`1 Pfad ${a}`:`${k} Pfade ${b}`;let k;
       if(n(m=>m.err==='nodia'))err(`Ebene «${L.name}»: Für «${blade?blade.name:'kein Fräser'}» ist kein Durchmesser angegeben (Werkzeugeinstellungen, Messer verwalten).`);
       for(const e of new Set(c.map(m=>m.err).filter(e=>e&&e!=='nodia')))err(`Ebene «${L.name}»: ${W(n(m=>m.err===e),e,e.replace('hat ','haben ').replace('überschneidet','überschneiden').replace('konnte','konnten'))}. Bitte Kontur bereinigen oder «Mittig» wählen.`);
       if(k=n(m=>!m.err&&!m.paths.length))err(`Ebene «${L.name}»: ${W(k,'ist','sind')} für den Fräser ∅ ${num(blade.dia)} mm zu klein.`);
       if(k=n(m=>m.side==='in'&&m.paths.length>1))warn(`Ebene «${L.name}»: ${W(k,'hat','haben')} Engstellen, durch die der Fräser nicht passt. Dort bleibt Material stehen.`);
       if(k=n(m=>m.hit))warn(`Ebene «${L.name}»: ${W(k,'kommt','kommen')} einer anderen Kontur näher als der Fräserradius. Diese würde angefräst.`);
-      if(k=n(m=>m.open))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} offen und ${k===1?'wird':'werden'} mittig ohne Radiuskorrektur gefräst.`)}
+      if(k=n(m=>m.open))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} offen und ${k===1?'wird':'werden'} mittig ohne Radiuskorrektur gefräst.`);
+      if(k=n(m=>m.eng))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} für das seitliche Aufmass zu eng. Dort wird schon beim Schruppen bis zur fertigen Kontur gefräst.`);
+      if(pr.finish&&pr.finSide>0&&(k=n(m=>m.side==='on')))warn(`Ebene «${L.name}»: ${W(k,'wird','werden')} mittig gefräst. Das seitliche Aufmass gilt dort nicht.`)}
     if(own&&pr.tested)warn(`Ebene «${L.name}»: Die Schnitttiefe ${num(cut(pr))} mm weicht vom getesteten Profil ab (${num(cut(pr0))} mm).`);
     if(!pr.tested)warn(`${N} ist noch nicht als getestet markiert.`);
     if(router&&tool.mod!=='router')blocks.push({type:'setup',cmd:'PU;ZT0;'});router=tool.mod==='router';
-    blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot,sh),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;for(const q of m.paths)run.push({id:p.id,closed:p.closed,pts:q,bb:bbox(q)})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
-    used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:''});
+    blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot,sh),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;m.paths.forEach((q,i)=>{const g=m.rough?.[i];run.push({id:p.id,closed:p.closed,pts:q,rough:g,side:m.side,bb:bboxAll([{bb:bbox(q)},...(g?[{bb:bbox(g)}]:[])])})})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
+    used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:'',pass:router?passText(pr,tool.mod):''});
     for(const w of order(run,pos,M.innerFirst)){let c='',end=null;const t0=time;
-      ds.forEach((d,k)=>{let q=w.pts.slice();if(w.p.closed){q.push(q[0]);let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=w.pts.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else if(k%2)q.reverse();
+      let her=false,G=w.p.rough;if(G){let k=0,m=1/0;G.forEach((p,i)=>{const e=dist(p,w.pts[0]);if(e<m){m=e;k=i}});G=[...G.slice(k),...G.slice(0,k)]} // Schruppen beginnt beim Anfang der fertigen Bahn
+      pa.r.forEach(({d,fin},k)=>{let q=(!fin&&G||w.pts).slice();
+        if(w.p.closed){if(router&&pr.dir&&w.p.side!=='on'){let a=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];a+=p[0]*n[1]-n[0]*p[1]});if(a>0!==((w.p.side==='in')===(pr.dir==='gleich')))q.push(q.shift()),q.reverse()} // rechtsdrehender Fräser: aussen im Uhrzeigersinn = Gleichlauf
+          if(fin&&pr.finBack)q.push(q.shift()),q.reverse();
+          const A=q;q=[...A,A[0]];let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=A.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else{her=fin?(pr.finBack?!her:her):k%2===1;if(her)q.reverse()}
+        const v=fin&&pr.finSpeed||pr.speed;if(v!==pr.speed)c+=`VS${num(v/10)},${num(pr.speedUp/10)};`;
         if(ds.length>1&&z)c+=`ZP${hu(pr.up+sh)},${hu(d-sh)};`;
         const f=v=>hu(v[0])+','+hu(v[1]);c+=`PU${f(q[0])};`;let last=f(q[0]),b=[];for(const v of q.slice(1)){const s=f(v);if(s!==last){b.push(s);last=s}}
-        for(let i=0;i<b.length;i+=16)c+=`PD${b.slice(i,i+16).join(',')};`;c+='PU;';
-        let l=0;for(let i=1;i<q.length;i++)l+=dist(q[i-1],q[i]);const a=dist(pos,q[0]);len+=l;air+=a;lifts++;time+=l/pr.speed+a/pr.speedUp+.25+(z?Math.abs(pr.up+d)/pr.zLift+Math.abs(pr.up+d)/pr.zLower:0);pos=q[q.length-1]});
+        for(let i=0;i<b.length;i+=16)c+=`PD${b.slice(i,i+16).join(',')};`;c+='PU;';if(v!==pr.speed)c+=`VS${num(pr.speed/10)},${num(pr.speedUp/10)};`;
+        let l=0;for(let i=1;i<q.length;i++)l+=dist(q[i-1],q[i]);const a=dist(pos,q[0]);len+=l;air+=a;lifts++;time+=l/v+a/pr.speedUp+.25+(z?Math.abs(pr.up+d)/pr.zLift+Math.abs(pr.up+d)/pr.zLower:0);pos=q[q.length-1]});
       blocks.push({type:'path',cmd:c,id:w.p.id,layer:L.id,t:time-t0});all.push(w.p)}}
   let e='PU;';if(router)e+='ZT0;';if(M.vacOff)e+='PS1,0;PB2,0;';if(M.park)e+=`PU${hu(M.parkX)},${hu(M.parkY)};`;
   blocks.push({type:'end',cmd:e});
@@ -270,4 +290,4 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
   if(M.park&&(+M.parkX+o[0]<0||+M.parkY+o[1]<0||+M.parkX+o[0]>+M.w||+M.parkY+o[1]>+M.h))err('Die Parkposition liegt ausserhalb der Arbeitsfläche.');
   if(M.refMode!=='soft'&&!ref&&all.length)warn('Der Referenzpunkt der Maschine ist nicht bekannt. Die Arbeitsfläche wurde ab Nullpunkt geprüft.');
   return{blocks,issues:is,ok:!is.some(i=>i.l==='err'),bb,used,stats:{len,air,lifts,time,paths:all.length},text:blocks.map(b=>b.cmd).join('\r\n')+'\r\n'+(M.offline?'NR;\r\n':'')}}
-return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,padShift,cut,hasDepth,forLayer,MOD,num,inside,clean}})();
+return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,passes,passText,padShift,cut,hasDepth,forLayer,MOD,num,inside,clean}})();

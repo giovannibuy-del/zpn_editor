@@ -453,11 +453,21 @@ const cut=pr=>+(pr.zero==='base'?+pr.thick+ +pr.down:+pr.down).toFixed(4); // Sc
 const hasDepth=t=>!!t&&(t.mod==='tz'||t.mod==='router'); // nur Module mit Z-Achse, C2 und Stift haben keine einstellbare Tiefe
 const forLayer=(pr,L,t)=>hasDepth(t)&&L.depth!==undefined?{...pr,down:+(pr.zero==='base'?+L.depth-pr.thick:+L.depth).toFixed(4)}:pr; // eigene Tiefe der Ebene
 const padShift=(M,pr)=>+M.pad>0&&M.padZero==='table'&&pr.zero==='base'?+M.pad:0; // Z-Nullpunkt auf dem Tisch: alles um die Unterlage höher
-function depths(pr,mod){ // ZP-Tiefen je Durchgang in mm
-  const n=Math.max(1,Math.round(pr.passes||1)),r=[];
-  for(let i=1;i<=n;i++)r.push(pr.zero==='base'?-pr.thick+(pr.thick+pr.down)*i/n:pr.down*i/n);return r}
+/* Durchgänge: x = Tiefe im Material, d = ZP-Tiefe ab Nullpunkt, fin = Schlichtgang. Beim Fräsen nach Zustellung, Anzahl oder eigener Liste. */
+function passes(pr,mod){const ges=cut(pr),o=pr.zero==='base'?-pr.thick:0,R=mod==='router',fin=R&&!!pr.finish,rest=fin?+(ges-pr.finZ).toFixed(4):ges,r=[],e=err=>({r:[{x:ges,d:+(o+ges).toFixed(4),fin:false}],err}),gl=n=>{for(let i=1;i<=n;i++)r.push(rest*i/n)};
+  if(!(ges>0))return e('');
+  if(fin&&!(pr.finZ>=0&&rest>0))return e(`Das Aufmass in der Tiefe (${num(pr.finZ)} mm) muss kleiner sein als die Schnitttiefe (${num(ges)} mm)`);
+  if(R&&pr.passMode==='step'){if(!(pr.step>=.05))return e('Die Zustellung pro Durchgang muss mindestens 0.05 mm sein');gl(Math.ceil(rest/pr.step-1e-6))}
+  else if(R&&pr.passMode==='list'){const l=String(pr.steps||'').split(/[;\/\s]+/).map(x=>x.replace(/,$/,'')).filter(Boolean).map(x=>+x.replace(',','.'));if(!l.length||l.some(v=>!(v>=.05)))return e('Die Zustellungen bitte als Zahlen ab 0.05 mm eingeben, getrennt mit Strichpunkt, zum Beispiel 3; 2; 1');
+    for(let t=0,i=0;rest-t>1e-6&&r.length<=100;i++){t=Math.min(rest,t+l[Math.min(i,l.length-1)]);r.push(t)}}
+  else gl(Math.max(1,Math.round(pr.passes||1)));
+  if(r.length>100)return e('Mehr als 100 Durchgänge sind nicht möglich. Bitte die Zustellung vergrössern');
+  const q=r.map(x=>({x,fin:false}));if(fin)q.push({x:ges,fin:true});return{r:q.map(p=>({...p,d:+(o+p.x).toFixed(4)})),err:''}}
+const depths=(pr,mod)=>passes(pr,mod).r.map(p=>p.d);
+function passText(pr,mod){const{r,err}=passes(pr,mod);if(err)return err+'.';const g=r.filter(p=>!p.fin),s=g.map((p,i)=>num(p.x-(i?g[i-1].x:0))),eq=s.every(v=>Math.abs(v-s[0])<.011);
+  return`${g.length} ${g.length===1?'Durchgang':'Durchgänge'} ${eq?'zu '+s[0]:s.join(' + ')} mm`+(pr.finish?`, dann Schlichten auf ${num(cut(pr))} mm${pr.finBack?' im Rücklauf':''}`:'')}
 function setup(pr,tool,slot,sh=0){const c=[`SP${slot};`],z=tool.mod==='tz'||tool.mod==='router';
-  if(z)c.push(`ZP${hu(pr.up+sh)},${hu(depths(pr)[0]-sh)};`,`ZS${num(pr.zLift)},${num(pr.zLower)};`);
+  if(z)c.push(`ZP${hu(pr.up+sh)},${hu(depths(pr,tool.mod)[0]-sh)};`,`ZS${num(pr.zLift)},${num(pr.zLower)};`);
   c.push(`VS${num(pr.speed/10)},${num(pr.speedUp/10)};`,`AS${pr.accDown},${pr.accUp};`);
   if(tool.mod!=='pen'&&tool.mod!=='router')c.push('TR1;',`AU${pr.liftAngle>0?num(pr.liftAngle):360};`);
   if(tool.mod==='c2'||tool.mod==='tz'&&pr.usePressure)c.push(`FS${Math.round(pr.pressure)};`);
@@ -481,7 +491,7 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
     let slot=0;for(let i=1;i<=4;i++)if(st.slots[i].tool===tool.id&&(!slot||st.slots[i].blade===pr.blade))slot=i;
     if(!slot){err(`«${tool.name}» ist keinem Werkzeugplatz zugewiesen (Reiter Werkzeugeinstellungen).`);continue}
     if((st.slots[slot].blade||'')!==(pr.blade||''))err(`${N} braucht «${blade?blade.name:'kein Messer'}», auf Platz ${slot} ist etwas anderes eingesetzt.`);
-    const z=hasDepth(tool),ds=depths(pr),sh=z?padShift(M,pr):0,pad=+M.pad||0;
+    const z=hasDepth(tool),pa=passes(pr,tool.mod),ds=pa.r.map(p=>p.d),sh=z?padShift(M,pr):0,pad=+M.pad||0;
     const o2=z&&used.find(u=>u.slot===slot&&u.pr.zero!==pr.zero);if(o2)err(`Werkzeugplatz ${slot}: «${o2.pr.name}» und «${pr.name}» setzen verschiedene Z-Nullpunkte voraus (Schneidunterlage und Materialoberfläche). Pro Platz ist nur einer möglich.`);
     if(!(pr.speed>=1&&pr.speed<=1000&&pr.speedUp>=1&&pr.speedUp<=1000))err(`${N}: Geschwindigkeiten müssen zwischen 1 und 1000 mm/s liegen.`);
     if(z){const tief=cut(pr);if(!(tief>0))err(`${N}: Mit dieser Tiefe berührt das Werkzeug das Material nicht.`);
@@ -497,24 +507,34 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
       const zm=tool.mod==='router'?50:300;if(!(pr.zLift>=1&&pr.zLift<=zm&&pr.zLower>=1&&pr.zLower<=zm))err(`${N}: Z-Geschwindigkeit muss zwischen 1 und ${zm} mm/s liegen.`)}
     if(tool.mod==='c2'&&!(pr.pressure>=30&&pr.pressure<=1500))err(`${N}: Schneiddruck am C2-Modul muss zwischen 30 und 1500 g liegen.`);
     if(tool.mod==='tz'&&pr.usePressure&&!(pr.pressure>=2000&&pr.pressure<=10000))err(`${N}: Druck am Tz-Modul muss zwischen 2000 und 10000 g liegen.`);
-    if(tool.mod==='router'){if(pr.rpm&&!(pr.rpm>=7000&&pr.rpm<=50000))err(`${N}: Drehzahl muss zwischen 7000 und 50000 U/min liegen.`);const c=ps.map(p=>comp.get(p.id)),n=f=>c.filter(f).length,W=(k,a,b)=>k===1?`1 Pfad ${a}`:`${k} Pfade ${b}`;let k;
+    if(tool.mod==='router'){if(pa.err)err(`${N}: ${pa.err}.`);
+      const gr=pa.r.reduce((m,p,i)=>Math.max(m,p.x-(i?pa.r[i-1].x:0)),0);if(!pa.err&&+blade?.dia>0&&gr>+blade.dia+1e-6)warn(`${N}: Ein Durchgang nimmt ${num(gr)} mm ab, mehr als der Fräserdurchmesser (${num(blade.dia)} mm). Das kann den Fräser überlasten.`);
+      if(pr.finish){if(!(pr.finSide>=0))err(`${N}: Das seitliche Aufmass ist ungültig.`);else if(+blade?.dia>0&&pr.finSide>blade.dia/2)err(`${N}: Das seitliche Aufmass darf höchstens der Fräserradius sein (${num(blade.dia/2)} mm).`);if(pr.finSpeed&&!(pr.finSpeed>=1&&pr.finSpeed<=1000))err(`${N}: Die Geschwindigkeit beim Schlichten muss zwischen 1 und 1000 mm/s liegen.`)}
+      if(pr.rpm&&!(pr.rpm>=7000&&pr.rpm<=50000))err(`${N}: Drehzahl muss zwischen 7000 und 50000 U/min liegen.`);const c=ps.map(p=>comp.get(p.id)),n=f=>c.filter(f).length,W=(k,a,b)=>k===1?`1 Pfad ${a}`:`${k} Pfade ${b}`;let k;
       if(n(m=>m.err==='nodia'))err(`Ebene «${L.name}»: Für «${blade?blade.name:'kein Fräser'}» ist kein Durchmesser angegeben (Werkzeugeinstellungen, Messer verwalten).`);
       for(const e of new Set(c.map(m=>m.err).filter(e=>e&&e!=='nodia')))err(`Ebene «${L.name}»: ${W(n(m=>m.err===e),e,e.replace('hat ','haben ').replace('überschneidet','überschneiden').replace('konnte','konnten'))}. Bitte Kontur bereinigen oder «Mittig» wählen.`);
       if(k=n(m=>!m.err&&!m.paths.length))err(`Ebene «${L.name}»: ${W(k,'ist','sind')} für den Fräser ∅ ${num(blade.dia)} mm zu klein.`);
       if(k=n(m=>m.side==='in'&&m.paths.length>1))warn(`Ebene «${L.name}»: ${W(k,'hat','haben')} Engstellen, durch die der Fräser nicht passt. Dort bleibt Material stehen.`);
       if(k=n(m=>m.hit))warn(`Ebene «${L.name}»: ${W(k,'kommt','kommen')} einer anderen Kontur näher als der Fräserradius. Diese würde angefräst.`);
-      if(k=n(m=>m.open))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} offen und ${k===1?'wird':'werden'} mittig ohne Radiuskorrektur gefräst.`)}
+      if(k=n(m=>m.open))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} offen und ${k===1?'wird':'werden'} mittig ohne Radiuskorrektur gefräst.`);
+      if(k=n(m=>m.eng))warn(`Ebene «${L.name}»: ${W(k,'ist','sind')} für das seitliche Aufmass zu eng. Dort wird schon beim Schruppen bis zur fertigen Kontur gefräst.`);
+      if(pr.finish&&pr.finSide>0&&(k=n(m=>m.side==='on')))warn(`Ebene «${L.name}»: ${W(k,'wird','werden')} mittig gefräst. Das seitliche Aufmass gilt dort nicht.`)}
     if(own&&pr.tested)warn(`Ebene «${L.name}»: Die Schnitttiefe ${num(cut(pr))} mm weicht vom getesteten Profil ab (${num(cut(pr0))} mm).`);
     if(!pr.tested)warn(`${N} ist noch nicht als getestet markiert.`);
     if(router&&tool.mod!=='router')blocks.push({type:'setup',cmd:'PU;ZT0;'});router=tool.mod==='router';
-    blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot,sh),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;for(const q of m.paths)run.push({id:p.id,closed:p.closed,pts:q,bb:bbox(q)})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
-    used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:''});
+    blocks.push({type:'setup',cmd:'PU;'+setup(pr,tool,slot,sh),layer:L.id,label:L.name});let run=ps;if(router){run=[];const c={in:0,out:0,on:0};for(const p of ps){const m=comp.get(p.id);c[m.side]++;m.paths.forEach((q,i)=>{const g=m.rough?.[i];run.push({id:p.id,closed:p.closed,pts:q,rough:g,side:m.side,bb:bboxAll([{bb:bbox(q)},...(g?[{bb:bbox(g)}]:[])])})})}used.side=[c.in&&c.in+' innen',c.out&&c.out+' aussen',c.on&&c.on+' mittig'].filter(Boolean).join(', ')}
+    used.push({layer:L,tool,blade,pr,slot,n:ps.length,cut:z?cut(pr):null,own,side:router?used.side:'',pass:router?passText(pr,tool.mod):''});
     for(const w of order(run,pos,M.innerFirst)){let c='',end=null;const t0=time;
-      ds.forEach((d,k)=>{let q=w.pts.slice();if(w.p.closed){q.push(q[0]);let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=w.pts.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else if(k%2)q.reverse();
+      let her=false,G=w.p.rough;if(G){let k=0,m=1/0;G.forEach((p,i)=>{const e=dist(p,w.pts[0]);if(e<m){m=e;k=i}});G=[...G.slice(k),...G.slice(0,k)]} // Schruppen beginnt beim Anfang der fertigen Bahn
+      pa.r.forEach(({d,fin},k)=>{let q=(!fin&&G||w.pts).slice();
+        if(w.p.closed){if(router&&pr.dir&&w.p.side!=='on'){let a=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];a+=p[0]*n[1]-n[0]*p[1]});if(a>0!==((w.p.side==='in')===(pr.dir==='gleich')))q.push(q.shift()),q.reverse()} // rechtsdrehender Fräser: aussen im Uhrzeigersinn = Gleichlauf
+          if(fin&&pr.finBack)q.push(q.shift()),q.reverse();
+          const A=q;q=[...A,A[0]];let r=pr.overlap||0;for(let i=1;r>1e-6&&i<q.length&&i<=A.length;i++){const a=q[i-1],b=q[i],l=dist(a,b);if(l<=r){q.push(b);r-=l}else{q.push([a[0]+(b[0]-a[0])*r/l,a[1]+(b[1]-a[1])*r/l]);r=0}}}else{her=fin?(pr.finBack?!her:her):k%2===1;if(her)q.reverse()}
+        const v=fin&&pr.finSpeed||pr.speed;if(v!==pr.speed)c+=`VS${num(v/10)},${num(pr.speedUp/10)};`;
         if(ds.length>1&&z)c+=`ZP${hu(pr.up+sh)},${hu(d-sh)};`;
         const f=v=>hu(v[0])+','+hu(v[1]);c+=`PU${f(q[0])};`;let last=f(q[0]),b=[];for(const v of q.slice(1)){const s=f(v);if(s!==last){b.push(s);last=s}}
-        for(let i=0;i<b.length;i+=16)c+=`PD${b.slice(i,i+16).join(',')};`;c+='PU;';
-        let l=0;for(let i=1;i<q.length;i++)l+=dist(q[i-1],q[i]);const a=dist(pos,q[0]);len+=l;air+=a;lifts++;time+=l/pr.speed+a/pr.speedUp+.25+(z?Math.abs(pr.up+d)/pr.zLift+Math.abs(pr.up+d)/pr.zLower:0);pos=q[q.length-1]});
+        for(let i=0;i<b.length;i+=16)c+=`PD${b.slice(i,i+16).join(',')};`;c+='PU;';if(v!==pr.speed)c+=`VS${num(pr.speed/10)},${num(pr.speedUp/10)};`;
+        let l=0;for(let i=1;i<q.length;i++)l+=dist(q[i-1],q[i]);const a=dist(pos,q[0]);len+=l;air+=a;lifts++;time+=l/v+a/pr.speedUp+.25+(z?Math.abs(pr.up+d)/pr.zLift+Math.abs(pr.up+d)/pr.zLower:0);pos=q[q.length-1]});
       blocks.push({type:'path',cmd:c,id:w.p.id,layer:L.id,t:time-t0});all.push(w.p)}}
   let e='PU;';if(router)e+='ZT0;';if(M.vacOff)e+='PS1,0;PB2,0;';if(M.park)e+=`PU${hu(M.parkX)},${hu(M.parkY)};`;
   blocks.push({type:'end',cmd:e});
@@ -524,7 +544,7 @@ function build(st,ref){ // st: Zustand; ref: Referenzpunkt der Maschine [x,y] in
   if(M.park&&(+M.parkX+o[0]<0||+M.parkY+o[1]<0||+M.parkX+o[0]>+M.w||+M.parkY+o[1]>+M.h))err('Die Parkposition liegt ausserhalb der Arbeitsfläche.');
   if(M.refMode!=='soft'&&!ref&&all.length)warn('Der Referenzpunkt der Maschine ist nicht bekannt. Die Arbeitsfläche wurde ab Nullpunkt geprüft.');
   return{blocks,issues:is,ok:!is.some(i=>i.l==='err'),bb,used,stats:{len,air,lifts,time,paths:all.length},text:blocks.map(b=>b.cmd).join('\r\n')+'\r\n'+(M.offline?'NR;\r\n':'')}}
-return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,padShift,cut,hasDepth,forLayer,MOD,num,inside,clean}})();
+return{dist,bbox,bboxAll,length,segD,parseDXF,parseSVG,parseHPGL,join,split,build,depths,passes,passText,padShift,cut,hasDepth,forLayer,MOD,num,inside,clean}})();
 /* ===== Fräserradiuskorrektur ===== */
 const Off=(()=>{
 const {dist,bbox,segD,inside}=Core;
@@ -571,17 +591,23 @@ function offset1(src,d){
   return broken?{paths:[],err:'konnte nicht sicher versetzt werden'}:{paths:good}}
 const memo=new WeakMap();
 function cached(p,d){let m=memo.get(p.pts);if(!m)memo.set(p.pts,m={});return m[d]||(m[d]=offset(p.pts,d))}
-/* Fräsbahnen für alle Fräsebenen: Map Pfad-ID -> {side,r,paths,err,open} */
+/* Ordnet jeder fertigen Bahn die Schruppbahn mit Aufmass fs zu. null, wenn das Schruppen nicht überall hinkommt:
+   sonst müsste der Schlichtgang dort auf voller Tiefe ins volle Material. */
+function schrupp(F,G,fs){if(F.length!==G.length)return null;const frei=[...G],r=[];
+  for(const f of F){let k=-1;for(let i=0;i<frei.length&&k<0;i++){const g=frei[i],n=g.length;let s=0;if(f.every(p=>{for(let j=0;j<n;j++){const a=(s+(j&1?-(j+1>>1):j>>1)+2*n)%n;if(segD(p,g[a],g[(a+1)%n])<=3*fs+.01){s=a;return true}}return false}))k=i}
+    if(k<0)return null;r.push(frei.splice(k,1)[0])}return r}
+/* Fräsbahnen für alle Fräsebenen: Map Pfad-ID -> {side,r,paths,rough,eng,err,open} */
 function plan(st){const M=new Map(),J=[];
   for(const L of st.layers){if(!L.visible)continue;const t=st.tools.find(t=>t.id===L.tool);if(t?.mod!=='router')continue;const pr=st.profiles.find(p=>p.id===L.profile),b=pr&&st.blades.find(b=>b.id===pr.blade);
-    for(const p of st.paths)if(p.layer===L.id)J.push({p,L,r:(+b?.dia||0)/2})}
+    for(const p of st.paths)if(p.layer===L.id)J.push({p,L,r:(+b?.dia||0)/2,fs:pr?.finish&&+pr.finSide>0?+pr.finSide:0})}
   const C=J.filter(j=>j.p.closed);
-  for(const j of J){const{p,L,r}=j;let s=p.comp||L.comp||'auto';if(!p.closed){M.set(p.id,{side:'on',r,closed:false,open:s!=='on',paths:[p.pts]});continue}
+  for(const j of J){const{p,L,r,fs}=j;let s=p.comp||L.comp||'auto';if(!p.closed){M.set(p.id,{side:'on',r,closed:false,open:s!=='on',paths:[p.pts]});continue}
     if(s==='auto'){let k=0;const a=p.bb;for(const c of C){const b=c.p.bb;if(c!==j&&a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3]&&(a[2]-a[0]<b[2]-b[0]||a[3]-a[1]<b[3]-b[1])&&inside(p.pts[0],c.p.pts))k++}s=k%2?'in':'out'}
     if(s==='on'){M.set(p.id,{side:s,r,closed:true,paths:[p.pts]});continue}
-    M.set(p.id,r>0?{side:s,r,closed:true,...cached(p,s==='in'?-r:r)}:{side:s,r,paths:[],err:'nodia'})}
+    M.set(p.id,r>0?{side:s,r,closed:true,...cached(p,s==='in'?-r:r)}:{side:s,r,paths:[],err:'nodia'});
+    const m=M.get(p.id);if(fs&&r>0&&m.paths.length){m.rough=schrupp(m.paths,cached(p,s==='in'?-r-fs:r+fs).paths,fs);if(!m.rough)m.eng=true}}
   // Verletzt eine Bahn eine andere Fräskontur?
-  for(const j of J){const m=M.get(j.p.id);if(m.side==='on'||!m.r)continue;for(const o of m.paths){const b=bbox(o);if(m.hit)break;for(const c of J){if(c===j||m.hit)continue;const d=c.p.bb;if(d[0]>b[2]+m.r||d[2]<b[0]-m.r||d[1]>b[3]+m.r||d[3]<b[1]-m.r)continue;
+  for(const j of J){const m=M.get(j.p.id);if(m.side==='on'||!m.r)continue;for(const o of[...m.paths,...(m.rough||[])]){const b=bbox(o);if(m.hit)break;for(const c of J){if(c===j||m.hit)continue;const d=c.p.bb;if(d[0]>b[2]+m.r||d[2]<b[0]-m.r||d[1]>b[3]+m.r||d[3]<b[1]-m.r)continue;
     const near=(A,B)=>A.some(p=>B.some(e=>segD(p,e[0],e[1])<m.r-.03)),q=c.p.closed?segs(c.p.pts):segs(c.p.pts).slice(0,-1),so=segs(o);if(near(o,q)||near(c.p.pts,so)){m.hit=true;continue}
     let x=false;crossings([...so,...q],(u,v)=>{if((u<so.length)!==(v<so.length))x=true});if(x)m.hit=true}}}
   return M}
@@ -768,7 +794,7 @@ const DEF=()=>({
   mkProfile({id:'p3',name:'Zeichnen',tool:'stift',blade:'kuli',speed:300,pw:[0,20,0,20],overlap:0}),
   mkProfile({id:'p4',name:'Folie, Schneidmodul',tool:'c2',blade:'z1',pressure:100}),
   mkProfile({id:'p5',name:'Acrylglas 3 mm fräsen',tool:'r45',blade:'f1',speed:50,thick:3,down:.2,up:5,passes:2,zLift:20,zLower:5,rpm:10000,spin:5})]});
-function mkProfile(o){return Object.assign({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:'Neues Profil',tool:'huelse',blade:'z11',tested:false,speed:100,speedUp:400,accDown:1,accUp:2,zero:'base',thick:1,down:0,up:3,zLift:50,zLower:30,passes:1,usePressure:false,pressure:2000,liftAngle:30,quality:0,overlap:0,pw:[0,20,0,20],rpm:0,spin:3},o)}
+function mkProfile(o){return Object.assign({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:'Neues Profil',tool:'huelse',blade:'z11',tested:false,speed:100,speedUp:400,accDown:1,accUp:2,zero:'base',thick:1,down:0,up:3,zLift:50,zLower:30,passes:1,passMode:'count',step:2,steps:'3; 2; 1',dir:'',finish:false,finZ:.5,finSide:.3,finBack:true,finSpeed:0,usePressure:false,pressure:2000,liftAngle:30,quality:0,overlap:0,pw:[0,20,0,20],rpm:0,spin:3},o)}
 const SIDES=[['auto','Automatisch (innen oder aussen)'],['in','Innen (Ausschnitt)'],['out','Aussen (Teil)'],['on','Mittig auf der Linie']];
 const COLORS=['#ff7a59','#6fc7ff','#ffd84d','#7ee08a','#f49ad8','#c3a6ff','#5fe0d0','#ffb066','#e6eef0','#b6d94c'];
 /* ===== Formen: erzeugt Vektorpfade in mm. Jede Form füllt den Rahmen 0..w × 0..h und liefert geschlossene Konturen. ===== */
@@ -1047,9 +1073,12 @@ $('#we').innerHTML=`<div class="page"><h1>Werkzeugeinstellungen</h1><p class="su
 ${pr?`<section><div class="g" style="grid-template-columns:2fr 2fr 2fr">${F('Name des Profils','pr.name')}<label><span>Werkzeug</span><select data-b="pr.tool">${toolOpts(pr.tool)}</select></label><label><span>Messer</span><select data-b="pr.blade">${bladeOpts(pr.tool,pr.blade,'kein Messer')}</select></label></div>
 <p class="hint">${Core.MOD[t?.mod]||''}${t?.max?`, maximal ${t.max} mm`:''}${t?.note?'. '+esc(t.note):''}</p>
 <fieldset><legend>Bewegung</legend><div class="g">${F('Schneidgeschwindigkeit (mm/s)','pr.speed','min=1 max=1000')}${F('Leerfahrt (mm/s)','pr.speedUp','min=1 max=1000')}${S('Beschleunigung Schnitt','pr.accDown',[1,2,3,4].map(v=>[v,v]))}${S('Beschleunigung Leerfahrt','pr.accUp',[1,2,3,4].map(v=>[v,v]))}${S('Qualität','pr.quality',[[0,'unverändert'],[1,'hoch'],[2,'normal'],[3,'niedrig']])}</div></fieldset>
-${z?`<fieldset><legend>Tiefe</legend><div class="g">${S('Z initialisiert auf','pr.zero',[['base','Schneidunterlage (durchschneiden)'],['top','Materialoberfläche (anschneiden, rillen)']])}${F('Materialstärke (mm)','pr.thick','min=0')}${F(pr.zero==='base'?'Tiefe ab Unterlage (mm)':'Schnitttiefe (mm)','pr.down')}${F('Position oben (mm)','pr.up','min=0 max=32')}${F('Durchgänge','pr.passes','min=1 max=30')}${F('Senken (mm/s)','pr.zLower','min=1')}${F('Heben (mm/s)','pr.zLift','min=1')}</div><p class="hint">${pr.zero==='base'?`0 = bis zur Unterlage, positiv = in die Unterlage, negativ = darüber (anschneiden). Das ergibt ${fmt(pr.thick+pr.down,2)} mm Schnitttiefe im Material. `:''}Diese Wahl muss zur Z-Initialisierung an der Maschine (Menü 1184) passen. Der dort eingestellte Offset (1183) wird zusätzlich addiert. Tiefen je Durchgang ab Z-Nullpunkt: ${Core.depths(pr).map(d=>fmt(d-Core.padShift(st.machine,pr),2)).join(' / ')} mm${Core.padShift(st.machine,pr)?` (Nullpunkt auf dem Tisch, Unterlage ${fmt(st.machine.pad)} mm eingerechnet)`:''}.</p></fieldset>`:''}
+${z?`<fieldset><legend>Tiefe</legend><div class="g">${S('Z initialisiert auf','pr.zero',[['base','Schneidunterlage (durchschneiden)'],['top','Materialoberfläche (anschneiden, rillen)']])}${F('Materialstärke (mm)','pr.thick','min=0')}${F(pr.zero==='base'?'Tiefe ab Unterlage (mm)':'Schnitttiefe (mm)','pr.down')}${F('Position oben (mm)','pr.up','min=0 max=32')}${t.mod==='router'?'':F('Durchgänge','pr.passes','min=1 max=30')}${F('Senken (mm/s)','pr.zLower','min=1')}${F('Heben (mm/s)','pr.zLift','min=1')}</div><p class="hint">${pr.zero==='base'?`0 = bis zur Unterlage, positiv = in die Unterlage, negativ = darüber (anschneiden). Das ergibt ${fmt(pr.thick+pr.down,2)} mm Schnitttiefe im Material. `:''}Diese Wahl muss zur Z-Initialisierung an der Maschine (Menü 1184) passen. Der dort eingestellte Offset (1183) wird zusätzlich addiert. Tiefen je Durchgang ab Z-Nullpunkt: ${Core.depths(pr,t.mod).map(d=>fmt(d-Core.padShift(st.machine,pr),2)).join(' / ')} mm${Core.padShift(st.machine,pr)?` (Nullpunkt auf dem Tisch, Unterlage ${fmt(st.machine.pad)} mm eingerechnet)`:''}.</p></fieldset>`:''}
 ${t&&(t.mod==='c2'||t.mod==='tz')?`<fieldset><legend>Messer</legend><div class="g">${t.mod==='tz'?C('Mit Druck arbeiten','pr.usePressure'):''}${t.mod==='c2'||pr.usePressure?F(`Druck (g), ${t.mod==='c2'?'30–1500':'2000–10000'}`,'pr.pressure'):''}${F('Abheben ab Winkel (°), 0 = nie','pr.liftAngle','min=0 max=360')}${F('Überschnitt geschlossen (mm)','pr.overlap','min=0')}</div></fieldset>`:''}
-${t?.mod==='router'?`<fieldset><legend>Fräsen</legend><div class="g">${F('Drehzahl (U/min), 0 = nicht senden','pr.rpm','min=0 max=50000 step=200')}${F('Hochlaufzeit (s)','pr.spin','min=0')}${F('Überlappung (mm)','pr.overlap','min=0')}</div></fieldset>`:''}
+${t?.mod==='router'?`<fieldset><legend>Fräsen</legend><div class="g">${F('Drehzahl (U/min), 0 = nicht senden','pr.rpm','min=0 max=50000 step=200')}${F('Hochlaufzeit (s)','pr.spin','min=0')}${F('Überlappung (mm)','pr.overlap','min=0')}${S('Fräsrichtung','pr.dir',[['','wie berechnet'],['gegen','Gegenlauf'],['gleich','Gleichlauf']])}</div>${pr.dir?'<p class="hint">Gilt innen und aussen, für rechtsdrehende Fräser. Der Schlichtgang im Rücklauf fährt in der anderen Richtung.</p>':''}</fieldset>
+<fieldset id="multi"><legend>Durchgänge</legend><div class="g">${S('Aufteilung','pr.passMode',[['step','Zustellung pro Durchgang'],['count','Anzahl Durchgänge'],['list','Eigene Zustellungen']])}${pr.passMode==='step'?F('Höchstens pro Durchgang (mm)','pr.step','min=0.05'):pr.passMode==='list'?F('Zustellungen (mm), mit ; getrennt','pr.steps','spellcheck="false"'):F('Anzahl','pr.passes','min=1 max=100')}</div>
+<p class="hint${Core.passes(pr,'router').err?' err':''}" id="ptext">${esc(Core.passText(pr,'router'))}${Core.passes(pr,'router').err?'':`, Schnitttiefe ${fmt(Core.cut(pr),2)} mm.`}</p><p class="hint">${pr.passMode==='step'?'Die Anzahl ergibt sich aus der Schnitttiefe. Geht es nicht auf, werden alle Durchgänge gleichmässig etwas kleiner.':pr.passMode==='list'?'Der erste Wert gilt für den ersten Durchgang und so weiter. Der letzte Wert wird wiederholt, bis die Tiefe erreicht ist.':'Die Schnitttiefe wird gleichmässig aufgeteilt.'} Hat eine Ebene eine eigene Schnitttiefe, wird dafür neu gerechnet.</p></fieldset>
+<fieldset id="schlicht"><legend>Schlichten</legend><div class="g">${C('Schlichtgang am Schluss','pr.finish')}${pr.finish?`${C('Im Rücklauf (Gegenrichtung)','pr.finBack')}${F('Aufmass in der Tiefe (mm)','pr.finZ','min=0')}${F('Aufmass seitlich (mm)','pr.finSide','min=0')}${F('Geschwindigkeit (mm/s), 0 = wie oben','pr.finSpeed','min=0 max=1000')}`:''}</div><p class="hint">${pr.finish?'So viel Material bleibt beim Schruppen stehen. Der Schlichtgang fräst es in einer Runde auf voller Tiefe und fertiger Kontur weg. Das seitliche Aufmass gilt nur innen und aussen, nicht für mittig gefräste oder offene Linien.':'Lässt beim Schruppen etwas Material stehen und fräst es am Schluss in einer Runde sauber weg.'}</p></fieldset>`:''}
 ${t&&(t.mod==='pen'||t.mod==='c2')?`<fieldset><legend>Wartezeiten (ms)</legend><div class="g">${['Vor Senken','Nach Senken','Vor Heben','Nach Heben'].map((l,i)=>F(l,'pr.pw.'+i,'min=0')).join('')}</div></fieldset>`:''}
 <fieldset><div class="row" style="justify-content:space-between">${C('An der Maschine getestet','pr.tested')}<div class="row"><button data-a="pdup">Duplizieren</button><button data-a="pdel">Löschen</button></div></div><p class="hint">Mitgelieferte Profile sind Startwerte, keine Herstellerangaben für dein Material. Eine Änderung an den Werten entfernt die Markierung.</p></fieldset></section>`:'<section>Kein Profil vorhanden.</section>'}</div>
 <section><h2>Werkzeuge und Messer verwalten</h2><p class="hint" style="margin:0 0 10px">Vorbelegt sind nur Typen, die im Service-Handbuch stehen. Weitere hier ergänzen.</p><div class="g2"><div><div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><select id="mt" aria-label="Werkzeug bearbeiten">${toolOpts(mt.id)}</select><button data-a="tnew">Neu</button><button data-a="tdel">Löschen</button></div><div class="g">${F('Name','t.name')}${S('Bauart','t.mod',Object.entries(Core.MOD))}${F('Max. Tiefe (mm), 0 = offen','t.max','min=0')}${S('Zuordnung im Auftrag senden','t.link',[[0,'nein, an Maschine gesetzt'],[1,'Oszillierwerkzeug'],[2,'Passepartout'],[3,'Fräser'],[6,'Rollmesser DRT']])}</div></div>
@@ -1061,7 +1090,7 @@ function rBar(){const n=sel.size,b=(a,t,d,h='')=>`<button data-a="${a}"${d?' dis
 $('#bar').innerHTML=`<div class="cap">${b('import','Öffnen',run,'DXF, SVG oder HP-GL öffnen')}${b('saveproj','Sichern',!st.paths.length,'Projekt als Datei sichern')}${b('openproj','Projekt laden',run)}</div><div class="cap">${ic('undo','Rückgängig',!undo.length||run)}${ic('redo','Wiederholen',!redo.length||run)}</div><div class="cap">${b('all','Alles',!st.paths.length,'Alles auswählen')}${b('join','Verbinden',n<2||run,'Offene Pfade an gemeinsamen Endpunkten verbinden')}${b('split','Auftrennen',!n||run,'An Ecken in einzelne Pfade zerlegen')}${ic('del','Löschen',!n||run)}${ic('fit','Einpassen')}</div>`;$('#empty').hidden=!!st.paths.length||tool!=='sel'}
 function depthField(l){const t=by(st.tools,l.tool),p=by(st.profiles,l.profile);if(!Core.hasDepth(t)||!p)return'';const e=Core.forLayer(p,l,t),c=Core.cut(e),own=l.depth!==undefined,r=+(p.thick-c).toFixed(3);
 const h=p.zero==='top'?'ab Materialoberfläche':r>0?`schneidet an, ${fmt(r,2)} mm bleiben stehen`:r<0?`schneidet durch, ${fmt(-r,2)} mm in die Unterlage`:'schneidet genau bis zur Unterlage';
-return`<div class="dep"><label><span>Schnitttiefe (mm)</span><input type="number" step="any" min="0" data-lf="depth" value="${c}"${run?' disabled':''}></label><div><p>${p.zero==='top'?'':`Material ${fmt(p.thick,2)} mm: `}${h}</p>${own?`<button class="quiet" data-a="ldepth"${run?' disabled':''}>Wie Profil (${fmt(Core.cut(p),2)})</button>`:''}</div></div>`}
+return`<div class="dep"><label><span>Schnitttiefe (mm)</span><input type="number" step="any" min="0" data-lf="depth" value="${c}"${run?' disabled':''}></label><div><p>${p.zero==='top'?'':`Material ${fmt(p.thick,2)} mm: `}${h}</p>${t.mod==='router'?`<p>${esc(Core.passText(e,'router'))}</p>`:''}${own?`<button class="quiet" data-a="ldepth"${run?' disabled':''}>Wie Profil (${fmt(Core.cut(p),2)})</button>`:''}</div></div>`}
 function setDepth(l,v){const t=by(st.tools,l.tool),p=by(st.profiles,l.profile),b=by(st.blades,p?.blade),n=parseFloat(String(v).replace(',','.')),mx=Math.min(t?.max||32,b?.max||32);
 if(String(v).trim()==='')return delete l.depth;if(!(n>0)){toast('Die Schnitttiefe muss grösser als 0 sein.',true);return}
 if(n>mx){toast(`Mit «${t.name}»${b?.max===mx?` und «${b.name}»`:''} sind höchstens ${fmt(mx,2)} mm möglich.`,true);return}
@@ -1094,7 +1123,7 @@ function draw(){requestAnimationFrame(draw);if(!dirty||tab!=='ed'&&tab!=='on')re
   cx.lineWidth=2/k;cx.strokeStyle='#ffffffb0';cx.beginPath();cx.moveTo(24/k,0);cx.lineTo(0,0);cx.lineTo(0,24/k);cx.stroke();
   const mx=drag&&(drag.m==='move'?[1,0,0,1,...drag.d]:drag.mx),sp=p=>{if(!mx)return p2d(p);const q=new Path2D();q.addPath(p2d(p),new DOMMatrix(mx));return q};cx.lineJoin=cx.lineCap='round';
   for(const l of[...st.layers].reverse()){if(!l.visible)continue;cx.strokeStyle=l.color;cx.globalAlpha=run?0.45:1;for(const p of st.paths)if(p.layer===l.id&&!sel.has(p.id)){cx.lineWidth=1.4/k;cx.stroke(p2d(p))}}
-  cx.globalAlpha=1;if(!run&&!mx)for(const m of plan().values()){if(!m.r||!m.paths.length)continue;for(const o of m.paths){const q=p2d({pts:o,closed:m.closed});cx.strokeStyle='#ffffff2b';cx.lineWidth=m.r*2;cx.stroke(q);cx.strokeStyle='#fff';cx.lineWidth=1/k;cx.setLineDash([6/k,4/k]);cx.stroke(q);cx.setLineDash([])}}
+  cx.globalAlpha=1;if(!run&&!mx)for(const m of plan().values()){if(!m.r||!m.paths.length)continue;for(const o of m.paths){const q=p2d({pts:o,closed:m.closed});cx.strokeStyle='#ffffff2b';cx.lineWidth=m.r*2;cx.stroke(q);cx.strokeStyle='#fff';cx.lineWidth=1/k;cx.setLineDash([6/k,4/k]);cx.stroke(q);cx.setLineDash([])}for(const o of m.rough||[]){cx.strokeStyle='#ffd84daa';cx.lineWidth=1/k;cx.setLineDash([2/k,4/k]);cx.stroke(p2d({pts:o,closed:true}));cx.setLineDash([])}}
   if(sel.size){for(const p of st.paths)if(sel.has(p.id)){const l=by(st.layers,p.layer);if(!l?.visible)continue;cx.strokeStyle='#fff';cx.lineWidth=4.5/k;const q=sp(p);cx.stroke(q);cx.strokeStyle=l.color;cx.lineWidth=2/k;cx.stroke(q);if(!mx){cx.fillStyle='#fff';const s=5/k;cx.fillRect(p.pts[0][0]-s/2,p.pts[0][1]-s/2,s,s)}}}
   const S=mach&&mach.l instanceof SimLink&&mach.l;if(S&&S.trail.length){for(const dn of[false,true]){cx.beginPath();for(const t of S.trail)if(t[2]===dn){cx.moveTo(...t[0]);cx.lineTo(...t[1])}cx.strokeStyle=dn?'#fff':'#8fb5aa';cx.lineWidth=(dn?2.4:.8)/k;cx.setLineDash(dn?[]:[5/k,5/k]);cx.stroke()}cx.setLineDash([]);cx.fillStyle=S.down?'#ffd84d':'#fff';cx.beginPath();cx.arc(...S.pos,6/k,0,7);cx.fill()}
   cx.setTransform(d,0,0,d,0,0);if(drag&&drag.m==='box'){cx.fillStyle='#ffffff22';cx.strokeStyle='#fff';cx.lineWidth=1;const r=[drag.sx,drag.sy,drag.cx-drag.sx,drag.cy-drag.sy];cx.fillRect(...r);cx.strokeRect(...r)}drawOverlay(d)}
@@ -1164,7 +1193,7 @@ async function startDlg0(){if(Ost().fahrt)return toast('Bitte warten, bis die Fa
   if(!mach){await connect();if(!mach)return}
   const s=await mach.status();info.status=s;rConn();if(s!==1){toast(s===2?'Die Maschine ist offline. Bitte an der Maschine auf online schalten.':'Die Maschine antwortet nicht. Bitte Verbindung prüfen.',true);return}
   if(st.machine.refMode==='machine')await readRef();const j=Core.build(st,refPt),D=$('#dlg'),sim=mach.l instanceof SimLink;
-  D.innerHTML=`<h2>${j.ok?(sim?'Bereit zur Simulation':'Auftrag starten?'):'Auftrag kann nicht starten'}</h2>${issueList(j)}${j.ok?`<div class="scroll"><table><tr><th>Ebene</th><th>Platz</th><th>Werkzeug und Messer</th><th>Profil</th><th>Pfade</th></tr>${j.used.map(u=>`<tr><td>${esc(u.layer.name)}</td><td>${u.slot}</td><td>${esc(u.tool.name)}${u.blade?', '+esc(u.blade.name):''}</td><td>${esc(u.pr.name)}${u.cut!==null?`<br><small>Tiefe ${fmt(u.cut,2)} mm${u.own?' (Ebene)':''}</small>`:''}${u.side?`<br><small>Fräser: ${u.side}</small>`:''}</td><td>${u.n}</td></tr>`).join('')}</table></div>
+  D.innerHTML=`<h2>${j.ok?(sim?'Bereit zur Simulation':'Auftrag starten?'):'Auftrag kann nicht starten'}</h2>${issueList(j)}${j.ok?`<div class="scroll"><table><tr><th>Ebene</th><th>Platz</th><th>Werkzeug und Messer</th><th>Profil</th><th>Pfade</th></tr>${j.used.map(u=>`<tr><td>${esc(u.layer.name)}</td><td>${u.slot}</td><td>${esc(u.tool.name)}${u.blade?', '+esc(u.blade.name):''}</td><td>${esc(u.pr.name)}${u.cut!==null?`<br><small>Tiefe ${fmt(u.cut,2)} mm${u.own?' (Ebene)':''}</small>`:''}${u.side?`<br><small>Fräser: ${u.side}</small>`:''}${u.pass?`<br><small>${esc(u.pass)}</small>`:''}</td><td>${u.n}</td></tr>`).join('')}</table></div>
   <dl style="margin-top:12px"><dt>Bereich</dt><dd>X ${fmt(j.bb[0])} bis ${fmt(j.bb[2])}, Y ${fmt(j.bb[1])} bis ${fmt(j.bb[3])} mm</dd>${+st.machine.pad>0?`<dt>Unterlage</dt><dd>${(+st.machine.pad).toFixed(1)} mm, Z-Nullpunkt auf ${st.machine.padZero==='table'?'der Tischplatte':'der Unterlage'}</dd>`:''}<dt>Schnittweg</dt><dd>${fmt(j.stats.len/1000,2)} m</dd><dt>Dauer</dt><dd>grob ${dur(j.stats.time)}</dd></dl>${sim?'':'<label class="c" style="margin-top:12px"><input type="checkbox" id="ready"><span>Tisch ist frei, Material liegt fest, Z ist initialisiert und der Not-Aus ist erreichbar.</span></label>'}`:''}
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="ix">${j.ok?'Abbrechen':'Schliessen'}</button>${j.ok?`<button class="go" id="io"${sim?'':' disabled'}>${sim?'Simulation starten':'Maschine starten'}</button>`:''}</div>`;
   $('#ix').onclick=()=>D.close();if(j.ok){if(!sim)$('#ready').onchange=e=>$('#io').disabled=!e.target.checked;$('#io').onclick=()=>{D.close();runJob(j,sim)}}D.showModal()}
@@ -1205,7 +1234,7 @@ document.addEventListener('change',e=>{const t=e.target,v=t.type==='checkbox'?t.
   if(t.dataset.b){if(run){toast('Während eines Auftrags können keine Einstellungen geändert werden.',true);return render()}const p=t.dataset.b,ks=p.split('.'),last=ks.pop(),o=get(ks.join('.')),old=o[last];let n=v;if(typeof old==='number'){n=parseFloat(String(v).replace(',','.'));if(!isFinite(n)){t.value=old;return}if(t.min!==''&&t.min!==undefined&&n<+t.min)n=+t.min;if(t.max&&n>+t.max)n=+t.max;if(last==='passes'||last==='win')n=Math.round(n);if(last==='pad')n=Math.round(n*10)/10}
     o[last]=n;if(p==='m.model'){const m=MODELS.find(m=>m[0]===n);if(m){st.machine.w=m[1];st.machine.h=m[2]}}if(p==='m.w'||p==='m.h')st.machine.model='eigen';
     if(ks[0]==='s'&&last==='tool')o.blade=st.blades.find(b=>b.tools.includes(n))?.id||'';
-    if(ks[0]==='pr'){const q=by(st.profiles,cur);if(last!=='tested'&&last!=='name')q.tested=false;if(last==='tool'){q.blade=st.blades.find(b=>b.tools.includes(n))?.id||'';const m=by(st.tools,n).mod;if(m==='c2')q.pressure=100;else if(m==='tz')q.pressure=2000;st.layers.forEach(l=>{if(l.profile===q.id){l.tool=n;delete l.depth}})}}
+    if(ks[0]==='pr'){const q=by(st.profiles,cur);if(last!=='tested'&&last!=='name')q.tested=false;if(last==='tool'){q.blade=st.blades.find(b=>b.tools.includes(n))?.id||'';const m=by(st.tools,n).mod;if(m==='c2')q.pressure=100;else if(m==='tz')q.pressure=2000;else if(m==='router'&&q.passMode==='count'&&q.passes===1)q.passMode='step';st.layers.forEach(l=>{if(l.profile===q.id){l.tool=n;delete l.depth}})}}
     jobView='';save();if(t.type==='number'||t.type==='text'){const id=p;setTimeout(()=>{const f=document.activeElement?.dataset?.b;render();if(f)document.querySelector(`[data-b="${f}"]`)?.focus()},0)}else{render();document.querySelector(`[data-b="${p}"]`)?.focus()}}});
 $('#file').onchange=e=>e.target.files[0]&&loadFile(e.target.files[0]);$('#pfile').onchange=e=>e.target.files[0]&&loadFile(e.target.files[0]);
 const cw=$('#cvw');addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){if(tab!=='ed')show('ed');loadFile(f)}});

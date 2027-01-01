@@ -44,17 +44,23 @@ function offset1(src,d){
   return broken?{paths:[],err:'konnte nicht sicher versetzt werden'}:{paths:good}}
 const memo=new WeakMap();
 function cached(p,d){let m=memo.get(p.pts);if(!m)memo.set(p.pts,m={});return m[d]||(m[d]=offset(p.pts,d))}
-/* Fräsbahnen für alle Fräsebenen: Map Pfad-ID -> {side,r,paths,err,open} */
+/* Ordnet jeder fertigen Bahn die Schruppbahn mit Aufmass fs zu. null, wenn das Schruppen nicht überall hinkommt:
+   sonst müsste der Schlichtgang dort auf voller Tiefe ins volle Material. */
+function schrupp(F,G,fs){if(F.length!==G.length)return null;const frei=[...G],r=[];
+  for(const f of F){let k=-1;for(let i=0;i<frei.length&&k<0;i++){const g=frei[i],n=g.length;let s=0;if(f.every(p=>{for(let j=0;j<n;j++){const a=(s+(j&1?-(j+1>>1):j>>1)+2*n)%n;if(segD(p,g[a],g[(a+1)%n])<=3*fs+.01){s=a;return true}}return false}))k=i}
+    if(k<0)return null;r.push(frei.splice(k,1)[0])}return r}
+/* Fräsbahnen für alle Fräsebenen: Map Pfad-ID -> {side,r,paths,rough,eng,err,open} */
 function plan(st){const M=new Map(),J=[];
   for(const L of st.layers){if(!L.visible)continue;const t=st.tools.find(t=>t.id===L.tool);if(t?.mod!=='router')continue;const pr=st.profiles.find(p=>p.id===L.profile),b=pr&&st.blades.find(b=>b.id===pr.blade);
-    for(const p of st.paths)if(p.layer===L.id)J.push({p,L,r:(+b?.dia||0)/2})}
+    for(const p of st.paths)if(p.layer===L.id)J.push({p,L,r:(+b?.dia||0)/2,fs:pr?.finish&&+pr.finSide>0?+pr.finSide:0})}
   const C=J.filter(j=>j.p.closed);
-  for(const j of J){const{p,L,r}=j;let s=p.comp||L.comp||'auto';if(!p.closed){M.set(p.id,{side:'on',r,closed:false,open:s!=='on',paths:[p.pts]});continue}
+  for(const j of J){const{p,L,r,fs}=j;let s=p.comp||L.comp||'auto';if(!p.closed){M.set(p.id,{side:'on',r,closed:false,open:s!=='on',paths:[p.pts]});continue}
     if(s==='auto'){let k=0;const a=p.bb;for(const c of C){const b=c.p.bb;if(c!==j&&a[0]>=b[0]&&a[1]>=b[1]&&a[2]<=b[2]&&a[3]<=b[3]&&(a[2]-a[0]<b[2]-b[0]||a[3]-a[1]<b[3]-b[1])&&inside(p.pts[0],c.p.pts))k++}s=k%2?'in':'out'}
     if(s==='on'){M.set(p.id,{side:s,r,closed:true,paths:[p.pts]});continue}
-    M.set(p.id,r>0?{side:s,r,closed:true,...cached(p,s==='in'?-r:r)}:{side:s,r,paths:[],err:'nodia'})}
+    M.set(p.id,r>0?{side:s,r,closed:true,...cached(p,s==='in'?-r:r)}:{side:s,r,paths:[],err:'nodia'});
+    const m=M.get(p.id);if(fs&&r>0&&m.paths.length){m.rough=schrupp(m.paths,cached(p,s==='in'?-r-fs:r+fs).paths,fs);if(!m.rough)m.eng=true}}
   // Verletzt eine Bahn eine andere Fräskontur?
-  for(const j of J){const m=M.get(j.p.id);if(m.side==='on'||!m.r)continue;for(const o of m.paths){const b=bbox(o);if(m.hit)break;for(const c of J){if(c===j||m.hit)continue;const d=c.p.bb;if(d[0]>b[2]+m.r||d[2]<b[0]-m.r||d[1]>b[3]+m.r||d[3]<b[1]-m.r)continue;
+  for(const j of J){const m=M.get(j.p.id);if(m.side==='on'||!m.r)continue;for(const o of[...m.paths,...(m.rough||[])]){const b=bbox(o);if(m.hit)break;for(const c of J){if(c===j||m.hit)continue;const d=c.p.bb;if(d[0]>b[2]+m.r||d[2]<b[0]-m.r||d[1]>b[3]+m.r||d[3]<b[1]-m.r)continue;
     const near=(A,B)=>A.some(p=>B.some(e=>segD(p,e[0],e[1])<m.r-.03)),q=c.p.closed?segs(c.p.pts):segs(c.p.pts).slice(0,-1),so=segs(o);if(near(o,q)||near(c.p.pts,so)){m.hit=true;continue}
     let x=false;crossings([...so,...q],(u,v)=>{if((u<so.length)!==(v<so.length))x=true});if(x)m.hit=true}}}
   return M}

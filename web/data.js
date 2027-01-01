@@ -28,6 +28,6 @@ const DEF=()=>({
   mkProfile({id:'p3',name:'Zeichnen',tool:'stift',blade:'kuli',speed:300,pw:[0,20,0,20],overlap:0}),
   mkProfile({id:'p4',name:'Folie, Schneidmodul',tool:'c2',blade:'z1',pressure:100}),
   mkProfile({id:'p5',name:'Acrylglas 3 mm fräsen',tool:'r45',blade:'f1',speed:50,thick:3,down:.2,up:5,passes:2,zLift:20,zLower:5,rpm:10000,spin:5})]});
-function mkProfile(o){return Object.assign({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:'Neues Profil',tool:'huelse',blade:'z11',tested:false,speed:100,speedUp:400,accDown:1,accUp:2,zero:'base',thick:1,down:0,up:3,zLift:50,zLower:30,passes:1,usePressure:false,pressure:2000,liftAngle:30,quality:0,overlap:0,pw:[0,20,0,20],rpm:0,spin:3},o)}
+function mkProfile(o){return Object.assign({id:'p'+Date.now().toString(36)+Math.floor(Math.random()*1e4),name:'Neues Profil',tool:'huelse',blade:'z11',tested:false,speed:100,speedUp:400,accDown:1,accUp:2,zero:'base',thick:1,down:0,up:3,zLift:50,zLower:30,passes:1,passMode:'count',step:2,steps:'3; 2; 1',dir:'',finish:false,finZ:.5,finSide:.3,finBack:true,finSpeed:0,usePressure:false,pressure:2000,liftAngle:30,quality:0,overlap:0,pw:[0,20,0,20],rpm:0,spin:3},o)}
 const SIDES=[['auto','Automatisch (innen oder aussen)'],['in','Innen (Ausschnitt)'],['out','Aussen (Teil)'],['on','Mittig auf der Linie']];
 const COLORS=['#ff7a59','#6fc7ff','#ffd84d','#7ee08a','#f49ad8','#c3a6ff','#5fe0d0','#ffb066','#e6eef0','#b6d94c'];

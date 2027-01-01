@@ -34,6 +34,14 @@ Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick 
 
 Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt kehrt das um), der runde Griff dreht (Umschalt: 15°-Schritte). Genaue Werte stehen rechts unter der Auswahl.
 
+## Fräsen in mehreren Durchgängen
+
+Im Reiter «Werkzeugeinstellungen» beim Profil eines Fräsers:
+
+- **Durchgänge:** nach Zustellung (höchstens so viele mm pro Durchgang, zum Beispiel 8 mm in 2-mm-Schritten = 4 Durchgänge), nach Anzahl oder mit eigenen Zustellungen wie `3; 2; 1`. Eine eigene Schnitttiefe der Ebene wird automatisch neu aufgeteilt.
+- **Schlichten:** Beim Schruppen bleibt seitlich und in der Tiefe ein Aufmass stehen. Der Schlichtgang fräst es in einer Runde auf voller Tiefe weg, auf Wunsch im Rücklauf (Gegenrichtung) und mit eigener Geschwindigkeit. Kommt der Fräser mit Aufmass nicht überall hin, wird dort schon beim Schruppen bis zur fertigen Kontur gefräst und die App weist darauf hin.
+- **Fräsrichtung:** Gleichlauf oder Gegenlauf für rechtsdrehende Fräser.
+
 ## ESP32-Bridge
 
 Statt über ein Kabel am Computer läuft die Verbindung über WLAN: Computer ⇢ WLAN ⇢ ESP32 ⇢ Pegelwandler MAX3232 ⇢ RS232-Buchse der Maschine.
@@ -90,5 +98,6 @@ Eine Fahrt wird in Stücken von rund einer Sekunde gesendet. «Fahrt stoppen» w
 sh mac/bauen.sh        # braucht Xcode Command Line Tools
 sh esp32/bauen.sh      # nur nach Änderungen an der Bridge, braucht arduino-cli
 sh windows/bauen.sh    # braucht .NET SDK 10, läuft auch auf dem Mac
+sh tests/fraesen.sh    # Nachrechnen der Fräsdurchgänge (Mac)
 bash tests/mac-test.sh # Übertragungstests der Mac-App
 ```
