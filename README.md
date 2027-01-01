@@ -21,7 +21,9 @@ Einstellungen und Zeichnung liegen hier:
 
 Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick fragt nach genauen Massen (Linie, Rechteck, Ellipse, Vieleck, Stern, Sonderformen).
 
-Ein angeklicktes Objekt zeigt seine offenen Enden orange. Zieht man das Objekt oder nur ein Ende zu einem anderen offenen Ende, rastet es ein und die Pfade werden verbunden (innerhalb derselben Ebene). Ein gezogenes Ende fängt wie beim Zeichnen auch andere Punkte und das Raster. «Fangen» lässt sich ausschalten, ⌘ oder Strg schaltet es kurz ab. Grüne Ringe liegen schon aufeinander, sind aber noch nicht verbunden.
+Ein angeklicktes Objekt zeigt seine offenen Enden orange. Zieht man das Objekt oder nur ein Ende zu einem anderen offenen Ende, rastet es ein und die Pfade werden verbunden (innerhalb derselben Ebene). Ein gezogenes Ende fängt wie beim Zeichnen auch andere Punkte, Linien und das Raster. Auf einer Linie rastet ein gerades Ende in seiner eigenen Richtung ein, es wird also nur gekürzt oder verlängert. «Fangen» lässt sich ausschalten, ⌘ oder Strg schaltet es kurz ab. Grüne Ringe liegen schon aufeinander, sind aber noch nicht verbunden.
+
+Rechtsklick öffnet das Kontextmenü. «Eigenschaften …» stellt Grösse (mit oder ohne Beibehalten der Form), Position (absolut oder relativ) und Drehung in Grad ein. Alles bezieht sich auf einen von neun Referenzpunkten am Objekt. Die Zeichenfläche zeigt das Ergebnis sofort als Vorschau.
 
 | Taste | Wirkung |
 |---|---|
