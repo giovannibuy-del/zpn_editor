@@ -7,8 +7,8 @@
 <key>CFBundleExecutable</key><string>Cutter-Steuerung</string>
 <key>CFBundleIconFile</key><string>Symbol</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.7.0</string>
-<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>1.8.0</string>
+<key>CFBundleVersion</key><string>11</string>
 <key>CFBundleDevelopmentRegion</key><string>de</string>
 <key>CFBundleLocalizations</key><array><string>de</string></array>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
