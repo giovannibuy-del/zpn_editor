@@ -39,6 +39,8 @@ Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt k
 Im Reiter «Werkzeugeinstellungen» beim Profil eines Fräsers:
 
 - **Durchgänge:** nach Zustellung (höchstens so viele mm pro Durchgang, zum Beispiel 8 mm in 2-mm-Schritten = 4 Durchgänge), nach Anzahl oder mit eigenen Zustellungen wie `3; 2; 1`. Eine eigene Schnitttiefe der Ebene wird automatisch neu aufgeteilt.
+- **Registerkarten:** Jedes Schneidprofil hat eine eigene Registerkarte über den Einstellungen.
+- **Schnittbild:** Zu jedem Profil zeigt ein Querschnitt, wie tief das Werkzeug in Material und Unterlage geht. Beim Fräsen stehen rechts daneben die Durchgänge, jeder lässt sich einzeln ändern, entfernen oder teilen.
 - **Schlichten:** Beim Schruppen bleibt seitlich und in der Tiefe ein Aufmass stehen. Der Schlichtgang fräst es in einer Runde auf voller Tiefe weg, auf Wunsch im Rücklauf (Gegenrichtung) und mit eigener Geschwindigkeit. Kommt der Fräser mit Aufmass nicht überall hin, wird dort schon beim Schruppen bis zur fertigen Kontur gefräst und die App weist darauf hin.
 - **Fräsrichtung:** Gleichlauf oder Gegenlauf für rechtsdrehende Fräser.
 
@@ -84,7 +86,7 @@ Eine Fahrt wird in Stücken von rund einer Sekunde gesendet. «Fahrt stoppen» w
 ## Aufbau
 | Ordner | Inhalt |
 |---|---|
-| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Reiter Online (`online.js`), Aufspielen auf den ESP32 (`esp.js`), Bedienung (`app.js`) |
+| `web/` | Oberfläche und Logik: Import, Auftrag (`core.js`), Fräserradiuskorrektur (`offset.js`), Protokoll und Simulation (`link.js`), Brücke zur App (`host.js`), Startwerte (`data.js`), Formen (`formen.js`), Zeichenwerkzeuge und Gruppen (`zeichnen.js`), Reiter Online (`online.js`), Aufspielen auf den ESP32 (`esp.js`), Schnittbild (`schnitt.js`), Bedienung (`app.js`) |
 | `esp32/` | Software der ESP32-Bridge und Anschlussbild |
 | `mac/` | Mac-App (Swift, AppKit, WebKit) |
 | `windows/` | Windows-App (C#, .NET 10, WinForms, WebView2) |

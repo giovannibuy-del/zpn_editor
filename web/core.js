@@ -205,7 +205,7 @@ function passes(pr,mod){const ges=cut(pr),o=pr.zero==='base'?-pr.thick:0,R=mod==
   if(fin&&!(pr.finZ>=0&&rest>0))return e(`Das Aufmass in der Tiefe (${num(pr.finZ)} mm) muss kleiner sein als die Schnitttiefe (${num(ges)} mm)`);
   if(R&&pr.passMode==='step'){if(!(pr.step>=.05))return e('Die Zustellung pro Durchgang muss mindestens 0.05 mm sein');gl(Math.ceil(rest/pr.step-1e-6))}
   else if(R&&pr.passMode==='list'){const l=String(pr.steps||'').split(/[;\/\s]+/).map(x=>x.replace(/,$/,'')).filter(Boolean).map(x=>+x.replace(',','.'));if(!l.length||l.some(v=>!(v>=.05)))return e('Die Zustellungen bitte als Zahlen ab 0.05 mm eingeben, getrennt mit Strichpunkt, zum Beispiel 3; 2; 1');
-    for(let t=0,i=0;rest-t>1e-6&&r.length<=100;i++){t=Math.min(rest,t+l[Math.min(i,l.length-1)]);r.push(t)}}
+    for(let t=0,i=0;rest-t>1e-6&&r.length<=100;i++){t+=l[Math.min(i,l.length-1)];if(rest-t<.05)t=rest;r.push(t)}}
   else gl(Math.max(1,Math.round(pr.passes||1)));
   if(r.length>100)return e('Mehr als 100 Durchgänge sind nicht möglich. Bitte die Zustellung vergrössern');
   const q=r.map(x=>({x,fin:false}));if(fin)q.push({x:ges,fin:true});return{r:q.map(p=>({...p,d:+(o+p.x).toFixed(4)})),err:''}}
