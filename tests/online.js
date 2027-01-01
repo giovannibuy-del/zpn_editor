@@ -9,7 +9,7 @@ pr('vor Freigabe gesperrt',q('[data-jog="1,0"]').disabled&&!on.frei);await jog(1
 await kl('[data-jog="1,0"]');pr('Schritt X',da(10,0),on.pos);pr('Anzeige',q('#dro0').textContent==='10.00'&&q('#drop').textContent==='oben');await kl('[data-jog="-1,0"]');await kl('[data-jog="-1,0"]');pr('Rand',da(0,0),on.pos);
 // Halten und Loslassen, Tasten
 const ev=(t,e)=>e.dispatchEvent(new PointerEvent(t,{bubbles:true,button:0}));ev('pointerdown',q('[data-jog="0,1"]'));await sleep(900);ev('pointerup',document.body);await ruhig();const y=on.pos[1];pr('Halten fährt weiter',y>=30,y);await sleep(400);pr('Loslassen hält an',on.pos[1]===y&&!on.busy);
-const ta=(t,k,o={})=>document.body.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true,cancelable:true,...o}));ta('keydown','ArrowRight',{shiftKey:true});ta('keyup','ArrowRight');await ruhig();pr('Umschalt 10-fach',da(100,y),on.pos);
+const ta=(t,k,o={})=>document.body.dispatchEvent(new KeyboardEvent(t,{key:k,bubbles:true,cancelable:true,...o}));ta('keydown','ArrowUp',{shiftKey:true});ta('keyup','ArrowUp');await ruhig();pr('Umschalt 10-fach',da(100,y),on.pos);
 // Zwei schnelle Klicks: beide zählen. Sofort losgelassen: nur ein Schritt
 const p0=[...on.pos];q('[data-jog="1,0"]').click();q('[data-jog="0,1"]').click();await sleep(700);await ruhig();pr('zwei schnelle Klicks',da(p0[0]+10,p0[1]+10),[p0,on.pos]);ev('pointerdown',q('[data-jog="0,-1"]'));ev('pointerup',document.body);await sleep(700);pr('kurzer Druck: ein Schritt',da(p0[0]+10,p0[1])&&!on.busy,[p0,on.pos]);
 // Ziel, Stopp, Grenzen

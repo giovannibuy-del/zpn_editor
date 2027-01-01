@@ -34,6 +34,10 @@ Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick 
 
 Seitliche Anfasser skalieren nur in X oder Y, die Ecken proportional (Umschalt kehrt das um), der runde Griff dreht (Umschalt: 15°-Schritte). Genaue Werte stehen rechts unter der Auswahl.
 
+## Achsen
+
+Editor und Tischansicht zeigen die Fläche wie an der Maschine: Nullpunkt unten rechts, X zählt nach oben, Y nach links. Importierte Dateien behalten ihre Koordinaten, X der Datei ist X der Maschine.
+
 ## Werkzeuge und Messer
 
 Der Reiter «Werkzeuge und Messer» ist die Liste der vorhandenen Werkzeuge, Messer und Fräser. Was dort steht, lässt sich in den Werkzeugeinstellungen und im Editor auswählen. Gebraucht wird er nur, wenn etwas Neues dazukommt, zum Beispiel ein Fräser mit anderem Durchmesser.
