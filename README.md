@@ -21,6 +21,8 @@ Einstellungen und Zeichnung liegen hier:
 
 Links im Editor stehen die Werkzeuge. Ziehen zeichnet frei, ein einfacher Klick fragt nach genauen Massen (Linie, Rechteck, Ellipse, Vieleck, Stern, Sonderformen).
 
+Ein angeklicktes Objekt zeigt seine offenen Enden orange. Zieht man das Objekt oder nur ein Ende zu einem anderen offenen Ende, rastet es ein und die Pfade werden verbunden (innerhalb derselben Ebene). Ein gezogenes Ende fängt wie beim Zeichnen auch andere Punkte und das Raster. «Fangen» lässt sich ausschalten, ⌘ oder Strg schaltet es kurz ab. Grüne Ringe liegen schon aufeinander, sind aber noch nicht verbunden.
+
 | Taste | Wirkung |
 |---|---|
 | V, L, P, B, F | Auswählen, Linie, Polylinie/Kurve, Bogen, Freihand |
