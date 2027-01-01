@@ -22,6 +22,8 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
         let k = WKWebViewConfiguration()
         k.userContentController.add(self, name: "host")
         k.preferences.inactiveSchedulingPolicy = .none // Auftrag läuft auch bei verdecktem Fenster ungebremst weiter
+        // Sonst laufen Zeitgeber bei verdecktem oder minimiertem Fenster nur noch einmal pro Sekunde und der Auftrag stockt (geprüft in tests/verdeckt.js)
+        for n in ["hiddenPageDOMTimerThrottlingEnabled", "pageVisibilityBasedProcessSuppressionEnabled"] where k.preferences.responds(to: NSSelectorFromString("_set" + n.prefix(1).uppercased() + n.dropFirst() + ":")) { k.preferences.setValue(false, forKey: n) }
         k.websiteDataStore = .nonPersistent()
         gespeichertesEinsetzen(k.userContentController)
         fenster = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -176,6 +178,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMess
             let rahmen = fenster.contentView!.superview!
             for x in [30.0, 300, 680, 1270] { print("KLICK", x, type(of: rahmen.hitTest(NSPoint(x: x, y: rahmen.frame.height - 32)) ?? rahmen)) }
             print("KNOPF", fenster.standardWindowButton(.closeButton)!.convert(fenster.standardWindowButton(.closeButton)!.bounds, to: nil), "HOEHE", rahmen.frame.height)
+            if u["CUTTER_MINI"] != nil { fenster.miniaturize(nil) }
             let skript = try! String(contentsOfFile: u["CUTTER_SKRIPT"]!, encoding: .utf8)
             web.callAsyncJavaScript(skript, arguments: ["port": u["CUTTER_PORT"] ?? ""], in: nil, in: .page) { r in
                 switch r { case .success(let v): print("ERGEBNIS", v); case .failure(let e): print("FEHLER", (e as NSError).userInfo) }

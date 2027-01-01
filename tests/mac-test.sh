@@ -7,5 +7,5 @@ lauf(){ n=$1; shift; ${GEGEN:-python3 tests/maschine.py} $D/$n.log "$@" > $D/$n.
  (sleep 60; kill $P 2>/dev/null) & K=$!; wait $P; pkill -P $K 2>/dev/null; kill $K $M 2>/dev/null; }
 for b in bridge bridge2; do NETZ=1 python3 tests/maschine.py $D/$b-tcp.log > $D/$b.tcp & N="$N $!"; done; sleep .5
 GEGEN="python3 tests/esprom.py" TCP="|$(cat $D/bridge.tcp)" lauf bridge & U=$!; STOERUNG=1 SKRIPT=bridge GEGEN="python3 tests/esprom.py" TCP="|$(cat $D/bridge2.tcp)" lauf bridge2 & V=$!
-lauf bedienung & G=$!; lauf zeichnen & Z=$!; lauf online & O=$!; lauf auftrag & A=$!; lauf stopp & B=$!; CUTTER_DUNKEL=1 lauf kabel-ab 5 & C=$!; lauf blockiert 5 halt & E=$!; wait $U $V $O $Z $G $A $B $C $E 2>/dev/null
+lauf bedienung & G=$!; lauf zeichnen & Z=$!; lauf online & O=$!; lauf auftrag & A=$!; lauf stopp & B=$!; CUTTER_DUNKEL=1 lauf kabel-ab 5 & C=$!; lauf blockiert 5 halt & E=$!; CUTTER_MINI=1 lauf verdeckt & H=$!; wait $H $U $V $O $Z $G $A $B $C $E 2>/dev/null
 kill $N 2>/dev/null; python3 tests/auswerten.py $D

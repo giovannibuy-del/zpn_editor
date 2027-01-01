@@ -20,7 +20,7 @@ for n in ('bridge', 'bridge2'):
     ok = 'WLAN Werkstatt Ü laenge=13 - - -' in R and 'falsch' not in R and 'KAPUTT' not in R and 'UNBEKANNT' not in R and ('STOERUNG' in R) == (n == 'bridge2')
     ok = ok and T[0] == 'ZPN1 19200 8N1 hardware' and 'PR1000,0' in T and sum(x.startswith('JB') for x in T) > 9
     if not ok: print(n, 'FEHLER Protokoll', R[-300:], T[:3]); gut = False
-for n in ('bedienung', 'zeichnen', 'online', 'bridge', 'bridge2'):
+for n in ('bedienung', 'zeichnen', 'online', 'bridge', 'bridge2', 'verdeckt'):
     t = open(D + n + '.out').read(); m = re.search(r'ERGEBNIS (.*)', t); f = json.loads(m[1])['fehler'] if m else [t[-600:]]
     print(n, 'ok' if not f else 'FEHLER ' + str(f)); gut = gut and not f
 sys.exit(0 if gut else 1)
